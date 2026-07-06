@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# squidhelp — list installed squid skills, or detail one.
+#   help.sh            → one-liner per installed squid* skill
+#   help.sh <name>     → full description + doc body of that skill
+DIR="$(cd "$(dirname "$0")" && pwd -P)"   # -P resolves the install symlink
+BASE="$(dirname "$DIR")"                   # sibling skills live here (tier-aware: only what's installed)
+
+field() { sed -n -E "s/^$1:[[:space:]]*//p" "$2" | head -1; }
+
+want="${1:-}"
+if [ -n "$want" ]; then
+  d="$BASE/$want"; [ -d "$d" ] || d="$BASE/squid$want"
+  [ -f "$d/SKILL.md" ] || { echo "No such skill: $want" >&2; echo "Run 'squidhelp' to see what's installed." >&2; exit 1; }
+  printf '\n# %s\n\n%s\n\n' "$(field name "$d/SKILL.md")" "$(field description "$d/SKILL.md")"
+  awk '/^---[[:space:]]*$/{n++; next} n>=2' "$d/SKILL.md"   # doc body (after frontmatter)
+  exit 0
+fi
+
+printf '\nsquid skills — run `squidhelp <name>` for detail:\n\n'
+for d in "$BASE"/squid*/; do
+  [ -f "$d/SKILL.md" ] || continue
+  name="$(field name "$d/SKILL.md")"
+  raw="$(field description "$d/SKILL.md" | sed -E 's/ — .*$//; s/\. .*$//')"
+  one="$(printf '%s' "$raw" | cut -c1-92)"
+  [ "${#raw}" -gt 92 ] && one="${one% *}…"
+  printf '  %-13s %s\n' "$name" "$one"
+done
+printf '\n'
