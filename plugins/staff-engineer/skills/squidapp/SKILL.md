@@ -38,10 +38,12 @@ Each step is announced (`==> backend: prisma init (prisma@7)`). If one fails the
   services/frontend     Next.js, TS, App Router, Tailwind  → <app>.local
   services/backend      NestJS (ES modules), TS, Prisma (postgresql) → <app>-api.local
                         + GET /health + pino logging + New Relic APM (optional, dormant w/o keys)
+                        + migrate.sh: `prisma migrate deploy` from the production image
   README.md             run/secrets quickref + Doppler project name
-  docker-compose.yml    frontend + backend + postgres:16   (OrbStack domains, no host ports)
+  docker-compose.yml    frontend + backend + postgres:16   (OrbStack domains, no host ports;
+                        the backend starts once Postgres is healthy)
   package.json          npm workspaces + root check scripts
-  CLAUDE.md             "run npm/prisma inside the container" rule
+  CLAUDE.md             "run npm/prisma inside the container" rule + migration rules (expand/contract)
   .gitignore            node_modules, .env (secrets never committed)
   .husky/pre-commit     lint → format:check → typecheck → test
   .github/workflows/ci.yml   4 parallel jobs on every PR
@@ -58,6 +60,10 @@ doppler run -- docker compose up          # FE https://<app>.local, API https://
 Dependencies and prisma always run **inside the container** (binary-compatible with prod), e.g. `docker compose exec backend npm i <pkg>`; prisma from the backend package: `doppler run -- docker compose exec -w /app/services/backend backend npx prisma migrate dev`. See the scaffolded app's `CLAUDE.md`.
 
 The backend is what the pinned Nest CLI generates — today an **ES-module** package (`"type": "module"`): relative imports carry the `.js` suffix (`import { AppModule } from './app.module.js'`), tests run on vitest and lint on oxlint. The frontend's `typecheck` is `next typegen && tsc --noEmit`: Next generates the route types `tsc` needs, so it is green on a fresh clone.
+
+## Migrations reach production
+
+`prisma migrate dev` writes a migration into `services/backend/prisma/migrations/`; commit it. The production backend image can apply it itself: `prisma` (the CLI) and `dotenv` (imported by the prisma config file) are **runtime** dependencies of the backend, and the image carries `prisma/`, the prisma config file and `migrate.sh`. On DigitalOcean, squidinfra runs `sh services/backend/migrate.sh` as a PRE_DEPLOY job before every deployment (a failure stops the rollout); squidci checks the migrations in CI. `migrate.sh` prints JSON events (`migrate_start`, `migrate_waiting`, `migrate_ok`, `migrate_failed` with a UTC `restore_point`), waits up to `MIGRATE_WAIT_SECONDS` (60) for the database, uses `MIGRATE_DATABASE_URL` (a direct connection) when set, else `DATABASE_URL`, and under Doppler keeps those two from the environment (`doppler run --preserve-env`). The rules for writing migrations are in the app's `CLAUDE.md`.
 
 ## Secrets — Doppler only
 

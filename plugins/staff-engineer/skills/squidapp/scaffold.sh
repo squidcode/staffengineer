@@ -189,7 +189,8 @@ for f in main.ts app.module.ts health.controller.ts; do
   squid_cp_ts "$DIR/templates/backend/$f" "services/backend/src/$f" services/backend
 done
 cp "$DIR/templates/backend/start.sh"      services/backend/start.sh
-chmod +x services/backend/start.sh
+cp "$DIR/templates/backend/migrate.sh"    services/backend/migrate.sh   # the production PRE_DEPLOY job
+chmod +x services/backend/start.sh services/backend/migrate.sh
 sed "s/__APP_NAME__/$APP/g" "$DIR/templates/backend/newrelic.cjs" > services/backend/newrelic.cjs
 
 # Uniform typecheck script in each service (Next/Nest don't add one). The frontend's needs
@@ -211,11 +212,12 @@ doppler secrets set \
 # backend: Prisma + New Relic + pino
 step "npm install (workspaces)"
 npm install                                  # workspace install (also pulls husky/prettier)
-step "backend: runtime dependencies (@prisma/client@$PRISMA_MAJOR, newrelic@$NEWRELIC_MAJOR, nestjs-pino@$NESTJS_PINO_MAJOR)"
-npm i "@prisma/client@$PRISMA_MAJOR" "newrelic@$NEWRELIC_MAJOR" \
+step "backend: runtime dependencies (@prisma/client@$PRISMA_MAJOR, prisma@$PRISMA_MAJOR, dotenv@$DOTENV_MAJOR, newrelic@$NEWRELIC_MAJOR, nestjs-pino@$NESTJS_PINO_MAJOR)"
+# prisma (the CLI) and dotenv (imported by the prisma config file) are RUNTIME dependencies:
+# the production image runs `prisma migrate deploy` itself (migrate.sh, App Platform's
+# PRE_DEPLOY job), and `npm ci --omit=dev` would leave both out.
+npm i "@prisma/client@$PRISMA_MAJOR" "prisma@$PRISMA_MAJOR" "dotenv@$DOTENV_MAJOR" "newrelic@$NEWRELIC_MAJOR" \
   "nestjs-pino@$NESTJS_PINO_MAJOR" "pino-http@$PINO_HTTP_MAJOR" -w services/backend
-step "backend: build dependencies (prisma@$PRISMA_MAJOR, dotenv@$DOTENV_MAJOR)"
-npm i -D "prisma@$PRISMA_MAJOR" "dotenv@$DOTENV_MAJOR" -w services/backend   # dotenv: the prisma config file
 
 step "backend: prisma init (prisma@$PRISMA_MAJOR)"
 # `npx --no`: run the CLI installed above, never fetch whatever the registry calls latest.
@@ -236,6 +238,9 @@ for f in "prisma.config.ts" "prisma$PRISMA_MAJOR.config.ts"; do
 done
 [ -n "$PRISMA_CONFIG" ] || die "prisma init wrote no prisma config file (looked for prisma.config.ts, prisma$PRISMA_MAJOR.config.ts)."
 rm -f services/backend/.env services/backend/prisma/.env  # DATABASE_URL comes from Doppler, not a file
+# The production image ships the config file (migrate.sh runs the CLI there): name it in the Dockerfile.
+sed "s/__PRISMA_CONFIG__/$PRISMA_CONFIG/g" services/backend/Dockerfile > services/backend/Dockerfile.new \
+  && mv services/backend/Dockerfile.new services/backend/Dockerfile
 # Keep the prisma config (backend root, outside src) out of the app build, so tsc's
 # rootDir stays = src and compiled output lands at dist/main.js (not dist/src/main.js).
 PRISMA_CONFIG="$PRISMA_CONFIG" node -e 'const fs=require("fs"),f="services/backend/tsconfig.build.json";const j=JSON.parse(fs.readFileSync(f,"utf8"));j.exclude=[...new Set([...(j.exclude||[]),process.env.PRISMA_CONFIG])];fs.writeFileSync(f,JSON.stringify(j,null,2)+"\n")'

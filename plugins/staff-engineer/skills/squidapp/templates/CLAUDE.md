@@ -26,6 +26,35 @@ suffix (`import { X } from './x.js'`), also in `.ts` files.
 `node_modules` are container-only anonymous volumes (see `docker-compose.yml`) —
 the host copy is never used, which is why host installs are pointless here.
 
+## Database migrations — expand, then contract
+
+`prisma migrate dev` (above) creates a migration in `services/backend/prisma/migrations/`;
+**commit it with the schema change**. In production every deploy runs
+`services/backend/migrate.sh` (`prisma migrate deploy`) once, before the new backend rolls
+out; a failing migration fails the deploy and the previous version keeps serving. CI applies
+every migration to an empty Postgres and fails when `schema.prisma` has changes no
+migration covers (you forgot `migrate dev`).
+
+During a rollout the old and the new code run against the same schema, and a rollback brings
+the old code back without undoing the migration. So:
+
+1. Every migration must work with the code of the **previous** release.
+2. Renames and type changes take three releases: add the new column (expand) → write both,
+   read the new one, backfill → drop the old one (contract) once no deployed code reads it.
+3. A new `NOT NULL` column gets a default, or is added nullable, backfilled, then constrained.
+4. Indexes on tables that already hold data: `CREATE INDEX CONCURRENTLY`, in a migration of
+   their own.
+5. Data backfills never go in a schema migration: run them as a job (or an Inngest
+   function), in batches.
+6. A migration that fails halfway is NOT rolled back: its earlier statements stay applied and
+   every later deploy stops (Prisma P3009) until someone undoes them and runs
+   `prisma migrate resolve --rolled-back <migration>`. Keep migrations small, one change each.
+
+CI's migration lint rejects `DROP TABLE/COLUMN`, renames, `ALTER COLUMN … TYPE / SET NOT
+NULL`, an index without `CONCURRENTLY`, `TRUNCATE`, a `DELETE` without `WHERE` and
+`CREATE SCHEMA` in a new migration. Create migrations with `prisma migrate dev`, not by hand. When one is really intended, add a line to that `migration.sql` saying why:
+`-- squid: destructive-ok <reason>` — the decision is then reviewed in the same diff.
+
 ## Secrets
 
 In Doppler only (project `__DOPPLER_PROJECT__`, config `dev`) — never a committed

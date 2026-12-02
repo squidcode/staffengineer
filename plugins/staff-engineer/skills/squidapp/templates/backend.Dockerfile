@@ -28,6 +28,12 @@ RUN npm ci --omit=dev --ignore-scripts --workspace services/backend
 COPY --from=build /app/services/backend/dist ./services/backend/dist
 COPY --from=build /app/services/backend/newrelic.cjs ./services/backend/newrelic.cjs
 COPY --from=build /app/services/backend/start.sh ./services/backend/start.sh
+# Migrations run from this same image (App Platform PRE_DEPLOY job `migrate`, command
+# `sh services/backend/migrate.sh`): the prisma CLI + dotenv are runtime dependencies for
+# that, and the schema, the migrations and the prisma config file ship with the image.
+COPY --from=build /app/services/backend/prisma ./services/backend/prisma
+COPY --from=build /app/services/backend/__PRISMA_CONFIG__ ./services/backend/__PRISMA_CONFIG__
+COPY --from=build /app/services/backend/migrate.sh ./services/backend/migrate.sh
 ENV NEW_RELIC_HOME=/app/services/backend
 EXPOSE 3000
 # start.sh preloads the New Relic agent (+ its ES-module loader) when a key is set.
