@@ -44,6 +44,7 @@ The full squid pack adds:
   squidstage   — staging environment + promote the staging image to production
   squidfeature — a preview app per pull request
   squiddomain  — custom domain (Cloudflare DNS, certificate)
+  squidsecrets — self-hosted secrets (Infisical), migrate from/to Doppler
   squidmon     — New Relic (APM, Browser, logs, dashboard, alerts)
   squidpush    — real-time messaging (Soketi locally, Pusher.com in production)
   squidflow    — durable workflows / background jobs (Inngest)
