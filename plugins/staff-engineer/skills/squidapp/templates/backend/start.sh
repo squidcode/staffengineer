@@ -9,10 +9,12 @@
 # in an ES-module package a newrelic.js cannot be read and is skipped with only a warning.
 # Dormant by design: plain `node` with no key.
 # Re-exec under doppler when a token is present, so secrets are in the environment
-# BEFORE the app (and the NR agent preload) start. No token = no-op.
+# BEFORE the app (and the NR agent preload) start. No token = no-op. `env -u DOPPLER_TOKEN`:
+# the app never holds the token itself (it could read every secret of the config), so a
+# dependency, an error reporter or /proc/<pid>/environ cannot leak it.
 if [ -n "$DOPPLER_TOKEN" ] && [ -z "$DOPPLER_WRAPPED" ]; then
   export DOPPLER_WRAPPED=1
-  exec doppler run -- sh "$0" "$@"
+  exec doppler run -- env -u DOPPLER_TOKEN sh "$0" "$@"
 fi
 # The same with Infisical (secrets: infisical): .squid/secrets.mjs reads the config INFISICAL_TOKEN
 # names, then runs this script again without the token. No token = no-op.

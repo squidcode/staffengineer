@@ -33,4 +33,4 @@ COPY --from=build /app/services/frontend/public ./services/frontend/public
 COPY --from=build /app/.squid/secrets.mjs ./.squid/secrets.mjs
 EXPOSE 3000
 # Conditional so a local prod-compose run without a token still works.
-CMD ["sh","-c","if [ -n \"$DOPPLER_TOKEN\" ]; then exec doppler run -- node services/frontend/server.js; elif [ -n \"$INFISICAL_TOKEN\" ]; then exec node .squid/secrets.mjs run -- node services/frontend/server.js; else exec node services/frontend/server.js; fi"]
+CMD ["sh","-c","if [ -n \"$DOPPLER_TOKEN\" ]; then exec doppler run -- env -u DOPPLER_TOKEN node services/frontend/server.js; elif [ -n \"$INFISICAL_TOKEN\" ]; then exec node .squid/secrets.mjs run -- node services/frontend/server.js; else exec node services/frontend/server.js; fi"]

@@ -18,7 +18,7 @@ set -u
 
 if [ -n "${DOPPLER_TOKEN:-}" ] && [ -z "${DOPPLER_WRAPPED:-}" ]; then
   export DOPPLER_WRAPPED=1
-  exec doppler run --preserve-env="DATABASE_URL,MIGRATE_DATABASE_URL" -- sh "$0" "$@"
+  exec doppler run --preserve-env="DATABASE_URL,MIGRATE_DATABASE_URL" -- env -u DOPPLER_TOKEN sh "$0" "$@"   # the job never holds the token
 fi
 if [ -n "${INFISICAL_TOKEN:-}" ]; then   # Infisical: the same, through .squid/secrets.mjs (drops the token)
   exec node "$(dirname "$0")/../../.squid/secrets.mjs" run --preserve-env="DATABASE_URL,MIGRATE_DATABASE_URL" -- sh "$0" "$@"
