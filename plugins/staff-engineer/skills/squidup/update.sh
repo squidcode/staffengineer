@@ -164,7 +164,7 @@ http_fail() {
 ✗ The license key was rejected (HTTP $code). ${msg:-It is not a valid license key.}
   Nothing was changed: your installed skills are as they were.
   • Compare the saved key with the one in your purchase email, then save the right one:
-      $UPGRADE <license-key>
+      SQUID_LICENSE_KEY='<license-key>' $UPGRADE
   • No longer licensed? Go back to free updates:
       $UPGRADE --forget
   • Help, or to buy a license: $HELP_URL

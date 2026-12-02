@@ -22,7 +22,7 @@ Read the output and tell the user what happened:
 | Exit | Meaning | What to do |
 |---|---|---|
 | 0 | Updated, or already up to date | After an update, tell the user to restart Claude Code (or `/reload`). |
-| 3 | The license key was rejected | Nothing was changed. The user checks the key against their purchase email and you save the right one with `squidupgrade` (`upgrade.sh <license-key>`). Help: https://staffengineer.dev/pricing |
+| 3 | The license key was rejected | Nothing was changed. The user checks the key against their purchase email and you save the right one with `squidupgrade` (`SQUID_LICENSE_KEY=<key> upgrade.sh`). Help: https://staffengineer.dev/pricing |
 | 4 | The download service could not be reached, or is not ready | Nothing was changed. Try again later. |
 | other | Something else failed; the message says what | Nothing was changed. |
 

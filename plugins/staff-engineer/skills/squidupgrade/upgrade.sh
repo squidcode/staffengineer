@@ -4,7 +4,8 @@ set -euo pipefail
 #
 # usage: upgrade.sh                  no key yet: show what the pack adds and where to buy it;
 #                                    key already saved: upgrade to the latest full pack
-#        upgrade.sh <license-key>    save the key, then install the full pack
+#        SQUID_LICENSE_KEY=<key> upgrade.sh   save the key, then install the full pack
+#        (upgrade.sh <license-key> still works, but argv is visible in ps)
 #        upgrade.sh --forget         remove the saved key (squidup goes back to free updates)
 # env:   SQUID_LICENSE_KEY   the key, instead of an argument
 #        SQUID_SHOP_URL      where the pack is sold (default https://staffengineer.dev/pricing)
@@ -63,7 +64,7 @@ EOF
 
 No license key yet, so nothing was installed.
 After buying, run this again with the license key from the purchase email:
-  $DIR/upgrade.sh <license-key>
+  SQUID_LICENSE_KEY='<license-key>' $DIR/upgrade.sh
 EOF
       return 0
     fi
