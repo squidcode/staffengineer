@@ -17,9 +17,9 @@ Then just talk to Claude — e.g. *"scaffold a new app called orbit"* or *"check
 
 | Skill | What it does |
 |-------|--------------|
-| **squidapp** | Scaffold a local app: Next.js + NestJS/Prisma + Postgres, OrbStack magic domains, Doppler-managed secrets (no committed `.env`), husky pre-commit, parallel PR CI. Multi-stage prod Dockerfiles. |
-| **squidops** | Devops toolchain doctor: checks brew, git, gh, doctl, AWS CLI, gcloud, Doppler, New Relic, Cloudflare wrangler, Resend are installed **and authenticated**; offers installs and explains how to log in. |
-| **squidhelp** | List your installed squid skills, or show one in detail. |
+| **squidapp** | Scaffold a local app: Next.js + NestJS/Prisma + Postgres, OrbStack magic domains, Doppler-managed secrets (no committed `.env`), CORS allow-list + HSTS in production, husky pre-commit, parallel PR CI. Multi-stage prod Dockerfiles (the backend image can run its own migrations). |
+| **squidops** | Devops toolchain doctor: checks brew, git, gh, doctl, AWS CLI, gcloud, Doppler, New Relic CLI, Cloudflare wrangler and Resend are installed **and authenticated**; offers installs and explains how to log in. |
+| **squidhelp** | List your installed squid skills, or show one in detail (`squidhelp <name>`). |
 | **squidup** | Update your installed squid skills to the latest. |
 | **squidupgrade** | Unlock the full pack (deploy + monitoring + more). |
 
@@ -27,12 +27,16 @@ Then just talk to Claude — e.g. *"scaffold a new app called orbit"* or *"check
 
 The paid pack adds the whole ship-it lifecycle:
 
-- **squidinfra** — DigitalOcean infra (container registry, App Platform, managed Postgres)
-- **squidci** — GitHub Actions CI/CD (build amd64 → push DOCR → deploy)
-- **squidmon** — New Relic (APM, Browser, logs, dashboard, alerts)
-- **squidpush** — real-time messaging (Pusher / self-hosted Soketi)
+- **squidinfra** — DigitalOcean infra (container registry, App Platform, managed Postgres, migrations before every deploy)
+- **squidci** — GitHub Actions CI/CD (checks + migrations → build amd64 → push DOCR → deploy → health check)
+- **squidstage** — a staging environment fed by a `staging` branch, and a promote that ships the exact staging image to production
+- **squidfeature** — a preview app per pull request, removed when the PR closes
+- **squiddomain** — a custom domain end to end (Cloudflare DNS, certificate, app URLs)
+- **squidmon** — New Relic (APM, Browser, logs, dashboard, alerts, deployment markers)
+- **squidpush** — real-time messaging (Pusher protocol: Soketi locally, Pusher.com in production)
 - **squidflow** — durable workflows / background jobs (Inngest)
-- **squidstore** — file uploads (DigitalOcean Spaces in prod, MinIO locally)
+- **squidmail** — transactional email (Resend or Sepiasend in production, Mailpit locally)
+- **squidstore** — file uploads (DigitalOcean Spaces in production, MinIO locally)
 
 Run **`squidupgrade`** in Claude (or just ask *"unlock the full squid pack"*).
 

@@ -39,11 +39,16 @@ main() {
 
     cat <<EOF
 The full squid pack adds:
-  squidinfra  — DigitalOcean infra (registry, App Platform, managed Postgres)
-  squidci     — GitHub Actions CI/CD (build amd64, push DOCR, deploy)
-  squidmon    — New Relic (APM, Browser, logs, dashboard, alerts)
-  squidpush   — real-time messaging (Pusher / Soketi)
-  squidflow   — durable workflows / background jobs (Inngest)
+  squidinfra   — DigitalOcean infra (registry, App Platform, managed Postgres)
+  squidci      — GitHub Actions CI/CD (build amd64, push DOCR, deploy)
+  squidstage   — staging environment + promote the staging image to production
+  squidfeature — a preview app per pull request
+  squiddomain  — custom domain (Cloudflare DNS, certificate)
+  squidmon     — New Relic (APM, Browser, logs, dashboard, alerts)
+  squidpush    — real-time messaging (Soketi locally, Pusher.com in production)
+  squidflow    — durable workflows / background jobs (Inngest)
+  squidmail    — transactional email (Resend or Sepiasend, Mailpit locally)
+  squidstore   — file uploads (DigitalOcean Spaces, MinIO locally)
 
 Buy it here (one-time purchase): $SHOP_URL
 EOF

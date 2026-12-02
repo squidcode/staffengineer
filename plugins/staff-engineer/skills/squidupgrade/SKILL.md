@@ -1,6 +1,6 @@
 ---
 name: squidupgrade
-description: Upgrade from the free Staff Engineer skills to the full paid squidcode pack (squidinfra, squidci, squidmon, squidpush, squidflow). Shows where to buy it, saves the license key (macOS Keychain, or a private file where there is no Keychain) and installs the full set; if already licensed, upgrades to the latest. Use when the user says "squidupgrade", "buy the full pack", "unlock the paid skills", "upgrade squid", gives you a Staff Engineer license key, or asks for deploy/infra/monitoring/CI skills they don't have yet.
+description: Upgrade from the free Staff Engineer skills to the full paid squidcode pack (squidinfra, squidci, squidstage, squidfeature, squiddomain, squidmon, squidpush, squidflow, squidmail, squidstore). Shows where to buy it, saves the license key (macOS Keychain, or a private file where there is no Keychain) and installs the full set; if already licensed, upgrades to the latest. Use when the user says "squidupgrade", "buy the full pack", "unlock the paid skills", "upgrade squid", gives you a Staff Engineer license key, or asks for deploy/infra/monitoring/CI skills they don't have yet.
 ---
 
 # squidupgrade
@@ -27,4 +27,4 @@ If it fails, nothing is installed and the message says why:
 
 If the free skills came from the plugin marketplace, the full pack is installed in `~/.claude/skills/` beside them. Remove the `staff-engineer` plugin afterwards (`/plugin`) so the free skills are not listed twice.
 
-**The full pack adds:** `squidinfra` (DigitalOcean infra), `squidci` (GitHub CI/CD), `squidmon` (New Relic), `squidpush` (real-time / Pusher), `squidflow` (durable workflows / Inngest).
+**The full pack adds:** `squidinfra` (DigitalOcean infra), `squidci` (GitHub CI/CD), `squidstage` (staging + promote), `squidfeature` (per-PR previews), `squiddomain` (custom domain), `squidmon` (New Relic), `squidpush` (real-time: Soketi locally, Pusher.com in production), `squidflow` (durable workflows / Inngest), `squidmail` (transactional email), `squidstore` (file uploads).
