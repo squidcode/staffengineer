@@ -39,6 +39,7 @@ Each step is announced (`==> backend: prisma init (prisma@7)`). If one fails the
   services/backend      NestJS (ES modules), TS, Prisma (postgresql) → <app>-api.local
                         + GET /health + pino logging + New Relic APM (optional, dormant w/o keys)
                         + migrate.sh: `prisma migrate deploy` from the production image
+                        + CORS for the origins in CORS_ORIGINS (http-security.ts) + HSTS in production
   README.md             run/secrets quickref + Doppler project name
   docker-compose.yml    frontend + backend + postgres:16   (OrbStack domains, no host ports;
                         the backend starts once Postgres is healthy)
@@ -49,7 +50,9 @@ Each step is announced (`==> backend: prisma init (prisma@7)`). If one fails the
   .github/workflows/ci.yml   4 parallel jobs on every PR
 ```
 
-Plus a Doppler project named `<app>` (config `dev`) holding `POSTGRES_PASSWORD` + `DATABASE_URL` (generated password). No `.env` file — Prisma's is deleted on scaffold.
+Plus a Doppler project named `<app>` (config `dev`) holding `POSTGRES_PASSWORD` + `DATABASE_URL` (generated password) + `CORS_ORIGINS=https://<app>.local`. No `.env` file — Prisma's is deleted on scaffold.
+
+**CORS and HSTS.** The dev frontend (`https://<app>.local`) and API (`https://<app>-api.local`) are different origins, so the backend allows the origins in `CORS_ORIGINS` (comma-separated, with credentials; both compose files default it to the frontend's). Unset = CORS off, which is right in production: App Platform serves the frontend and the API (`/api`) on one domain. `Strict-Transport-Security: max-age=31536000; includeSubDomains` (no `preload`) is sent by the backend and by the Next.js production build (`next.config.ts` `headers()`), only when `NODE_ENV=production` and never for `localhost` or a `*.local` host. No helmet.
 
 ## After scaffolding
 

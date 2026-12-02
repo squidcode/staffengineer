@@ -185,7 +185,7 @@ sed "s/__APP_NAME__/$APP/g" "$DIR/templates/next.config.ts" > services/frontend/
 # squid_cp_ts: in an ES-module backend, relative imports need the `.js` suffix.
 # health.controller.ts = GET /health, the liveness route squidmon's synthetic check pings
 # (<app-url>/api/health in production: App Platform routes /api to the backend, prefix stripped).
-for f in main.ts app.module.ts health.controller.ts; do
+for f in main.ts http-security.ts app.module.ts health.controller.ts; do
   squid_cp_ts "$DIR/templates/backend/$f" "services/backend/src/$f" services/backend
 done
 cp "$DIR/templates/backend/start.sh"      services/backend/start.sh
@@ -207,6 +207,7 @@ doppler setup -p "$DOPPLER_PROJECT" -c dev --no-interactive
 doppler secrets set \
   POSTGRES_PASSWORD="$PW" \
   DATABASE_URL="postgresql://postgres:$PW@db:5432/$APP" \
+  CORS_ORIGINS="https://$APP.local" \
   -p "$DOPPLER_PROJECT" -c dev >/dev/null
 
 # backend: Prisma + New Relic + pino

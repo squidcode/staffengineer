@@ -27,6 +27,8 @@ services:
     command: sh -c "npm install && npm run start:dev --workspace services/backend"
     environment:
       - DATABASE_URL=${DATABASE_URL}
+      # Browser origins allowed to call the API (CORS), comma-separated: the frontend's.
+      - CORS_ORIGINS=${CORS_ORIGINS:-https://__APP_NAME__.local}
       # New Relic — optional. Dormant unless NEW_RELIC_LICENSE_KEY is set in Doppler.
       - NEW_RELIC_LICENSE_KEY=${NEW_RELIC_LICENSE_KEY:-}
       - NEW_RELIC_APP_NAME=${NEW_RELIC_APP_NAME:-__APP_NAME__-backend}
