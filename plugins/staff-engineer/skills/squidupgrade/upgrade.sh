@@ -1,17 +1,42 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Upgrade from the free Staff Engineer skills to the full paid squid pack.
-SHOP_URL="${SQUID_SHOP_URL:-https://squidcode.com/staffengineer}"
-KEY_SVC=squidskills-license
+#
+# usage: upgrade.sh                  no key yet: show what the pack adds and where to buy it;
+#                                    key already saved: upgrade to the latest full pack
+#        upgrade.sh <license-key>    save the key, then install the full pack
+#        upgrade.sh --forget         remove the saved key (squidup goes back to free updates)
+# env:   SQUID_LICENSE_KEY   the key, instead of an argument
+#        SQUID_SHOP_URL      where the pack is sold (default https://staffengineer.dev/pricing)
+#        SQUID_NO_OPEN=1     print the link only, do not open a browser
+# Safe to run unattended: it asks for the key only when stdin is a terminal.
+SHOP_URL="${SQUID_SHOP_URL:-https://staffengineer.dev/pricing}"
 DIR="$(cd "$(dirname "$0")" && pwd -P)"
+UPDATE="$(dirname "$DIR")/squidup/update.sh"
+. "$(dirname "$DIR")/squidup/license.sh"
 
-license="$(security find-generic-password -a "$USER" -s "$KEY_SVC" -w 2>/dev/null || true)"
-if [ -n "$license" ]; then
-  echo "License already saved — upgrading to the latest full pack…"
-  exec "$DIR/../squidup/update.sh"
-fi
+main() {
+  local key="" where saved
+  case "${1:-}" in
+    --forget)
+      license_forget
+      echo "License removed. squidup now refreshes the free skills."
+      return 0 ;;
+    -h|--help) sed -n '3,12s/^# \{0,1\}//p' "$0"; return 0 ;;
+    -*) echo "upgrade.sh: unknown option (usage: upgrade.sh [<license-key> | --forget])" >&2; exit 2 ;;
+    *) key="${1:-}" ;;
+  esac
+  [ -n "$key" ] || key="${SQUID_LICENSE_KEY:-}"
+  key="$(printf '%s' "$key" | tr -d '[:space:]')"
 
-cat <<EOF
+  if [ -z "$key" ]; then
+    saved="$(license_read)" || exit 1     # the Keychain could not be read: license_read has said why
+    if [ -n "$saved" ]; then
+      echo "License already saved — upgrading to the latest full pack…"
+      exec "$UPDATE"
+    fi
+
+    cat <<EOF
 The full squid pack adds:
   squidinfra  — DigitalOcean infra (registry, App Platform, managed Postgres)
   squidci     — GitHub Actions CI/CD (build amd64, push DOCR, deploy)
@@ -19,14 +44,37 @@ The full squid pack adds:
   squidpush   — real-time messaging (Pusher / Soketi)
   squidflow   — durable workflows / background jobs (Inngest)
 
-Opening the shop: $SHOP_URL
+Buy it here (one-time purchase): $SHOP_URL
 EOF
-command -v open >/dev/null && open "$SHOP_URL" || echo "Visit: $SHOP_URL"
+    if [ "${SQUID_NO_OPEN:-}" != 1 ]; then
+      if command -v open >/dev/null 2>&1; then open "$SHOP_URL" >/dev/null 2>&1 || true
+      elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$SHOP_URL" >/dev/null 2>&1 || true
+      fi
+    fi
 
-printf 'Paste your license key after purchase (blank to cancel): '
-read -r key
-[ -n "$key" ] || { echo "Cancelled — run squidupgrade again anytime."; exit 0; }
-security add-generic-password -a "$USER" -s "$KEY_SVC" -w "$key" -U -T /usr/bin/security
-echo "✓ License saved to the macOS Keychain."
-# TODO(shop): once the licensing Worker is live, fetch + install the full pack here (see docs/distribution-plan.md).
-echo "Full-pack download activates once the shop backend is live; free skills stay current via squidup."
+    if [ -t 0 ]; then
+      printf 'Paste your license key after purchase (blank to cancel): '
+      read -rs key || key=""
+      echo
+      key="$(printf '%s' "$key" | tr -d '[:space:]')"
+      [ -n "$key" ] || { echo "Cancelled — run squidupgrade again anytime."; return 0; }
+    else
+      cat <<EOF
+
+No license key yet, so nothing was installed.
+After buying, run this again with the license key from the purchase email:
+  $DIR/upgrade.sh <license-key>
+EOF
+      return 0
+    fi
+  fi
+
+  if where="$(license_save "$key")"; then
+    echo "✓ License saved to $where."
+  else
+    echo "⚠ The license could not be saved, so installing with it once. Pass it again next time." >&2
+  fi
+  echo "Installing the full pack…"
+  SQUID_LICENSE_KEY="$key" exec "$UPDATE"
+}
+main "$@"; exit

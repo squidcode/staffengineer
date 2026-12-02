@@ -1,5 +1,7 @@
 # Local dev. OrbStack magic domains → no host ports, no /etc/hosts, auto HTTPS.
 # Secrets (${...}) come from Doppler — run with: doppler run -- docker compose up
+# That only hands them to compose: a container receives just what its `environment:`
+# lists, so every new secret needs a `- NAME=${NAME:-}` line under the service using it.
 # Source is mounted for hot reload; node_modules are container-only (anon volumes)
 # so host (mac) and container (linux) native deps never clash.
 services:

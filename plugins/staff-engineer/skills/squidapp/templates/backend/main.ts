@@ -1,4 +1,4 @@
-// New Relic is preloaded via `node -r newrelic` in start.sh (the proven way) — not imported here.
+// New Relic is preloaded by start.sh, before this file loads — never import it here.
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';

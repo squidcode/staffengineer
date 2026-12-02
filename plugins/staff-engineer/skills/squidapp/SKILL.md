@@ -1,6 +1,6 @@
 ---
 name: squidapp
-description: Scaffold a new squidcode app locally — Next.js (TS) frontend + NestJS/Prisma (TS) backend + Postgres container, wired with a root docker-compose using OrbStack magic domains (no host port conflicts), secrets in a per-app Doppler project (never a committed .env), husky pre-commit running eslint/prettier/tsc/jest, and a GitHub Actions workflow running those four checks in parallel on every PR. Use when the user says "squidapp", "scaffold an app", "new squidcode app", "bootstrap a project", or describes wanting this FE/BE/Postgres stack.
+description: Scaffold a new squidcode app locally — Next.js (TS) frontend + NestJS/Prisma (TS) backend + Postgres container, wired with a root docker-compose using OrbStack magic domains (no host port conflicts), secrets in a per-app Doppler project (never a committed .env), husky pre-commit running lint/prettier/tsc/tests, and a GitHub Actions workflow running those four checks in parallel on every PR. Use when the user says "squidapp", "scaffold an app", "new squidcode app", "bootstrap a project", or describes wanting this FE/BE/Postgres stack.
 ---
 
 # squidapp
@@ -9,7 +9,7 @@ Run the bundled script **from inside an empty, freshly-created folder** — it s
 
 ```bash
 mkdir -p ~/dev/squidcode/myapp && cd ~/dev/squidcode/myapp
-~/.claude/skills/squidapp/scaffold.sh                 # app-name defaults to folder name
+"${CLAUDE_SKILL_DIR}/scaffold.sh"                 # app-name defaults to folder name
 ```
 
 ⚠️ It writes into the current directory (including `CLAUDE.md`, `README.md`, `package.json`). **Never run it in a non-empty folder or an umbrella dir of projects** — it would bury existing files. The script refuses to run unless `$PWD` is empty (a `.git`/`.envrc` is tolerated), but always `mkdir && cd` into a new dir first.
@@ -25,13 +25,19 @@ The script checks tooling before scaffolding and offers `brew` installs (relay a
 
 If no `doppler-project` is given and a Doppler project named `<app-name>` already exists, the script prompts **before** scaffolding anything: `1) use existing  2) stop  3) enter a new name`. Relay this choice to the user. To run non-interactively, pass the project name as the 2nd arg.
 
+### Versions are pinned — and a failure names its step
+
+The script never installs a tool at whatever `latest` is that day. Every generator and package whose flags, output layout or API it relies on is pinned to a **major** in one block at the top of `scaffold.sh` (`NEXT_MAJOR`, `NEST_CLI_MAJOR`, `PRISMA_MAJOR`, `NEWRELIC_MAJOR`, `NESTJS_PINO_MAJOR`, `PINO_HTTP_MAJOR`, `DOTENV_MAJOR`, `HUSKY_MAJOR`, `PRETTIER_MAJOR`). To move to a new major, change the number there — deliberately, then scaffold a throwaway app and run its checks; the templates are written against these majors.
+
+Each step is announced (`==> backend: prisma init (prisma@7)`). If one fails the script stops and ends with `✗ scaffold.sh FAILED in step: <step>` — relay that line and the error above it to the user. The folder then holds a half-built app: fix the cause and re-run in a new, empty folder; don't finish the scaffold by hand.
+
 ## What you get
 
 ```
 <app>/
   services/frontend     Next.js, TS, App Router, Tailwind  → <app>.local
-  services/backend      NestJS, TS, Prisma (postgresql)    → <app>-api.local
-                        + pino logging + New Relic APM (optional, dormant w/o keys)
+  services/backend      NestJS (ES modules), TS, Prisma (postgresql) → <app>-api.local
+                        + GET /health + pino logging + New Relic APM (optional, dormant w/o keys)
   README.md             run/secrets quickref + Doppler project name
   docker-compose.yml    frontend + backend + postgres:16   (OrbStack domains, no host ports)
   package.json          npm workspaces + root check scripts
@@ -49,7 +55,9 @@ Plus a Doppler project named `<app>` (config `dev`) holding `POSTGRES_PASSWORD` 
 doppler run -- docker compose up          # FE https://<app>.local, API https://<app>-api.local
 ```
 
-Dependencies and prisma always run **inside the container** (binary-compatible with prod), e.g. `docker compose exec backend npm i <pkg>`. See the scaffolded app's `CLAUDE.md`.
+Dependencies and prisma always run **inside the container** (binary-compatible with prod), e.g. `docker compose exec backend npm i <pkg>`; prisma from the backend package: `doppler run -- docker compose exec -w /app/services/backend backend npx prisma migrate dev`. See the scaffolded app's `CLAUDE.md`.
+
+The backend is what the pinned Nest CLI generates — today an **ES-module** package (`"type": "module"`): relative imports carry the `.js` suffix (`import { AppModule } from './app.module.js'`), tests run on vitest and lint on oxlint. The frontend's `typecheck` is `next typegen && tsc --noEmit`: Next generates the route types `tsc` needs, so it is green on a fresh clone.
 
 ## Secrets — Doppler only
 
@@ -61,7 +69,7 @@ This skill only scaffolds local dev. The rest of the lifecycle: **squidinfra** (
 
 ## New Relic (optional)
 
-Backend preloads the agent the proven way — `start.sh` runs `node -r newrelic …` only when `NEW_RELIC_LICENSE_KEY` is set (an in-app require loads too late to instrument) — plus `newrelic.js` config with log forwarding on. No key → plain `node`, fully dormant. To turn on: `doppler secrets set NEW_RELIC_LICENSE_KEY=… -p <app> -c prd` (squidmon does this) and redeploy. APM traces + pino logs then flow to NR.
+Backend preloads the agent the way New Relic documents for an ES-module app — `start.sh` runs `node --import newrelic/esm-loader.mjs -r newrelic …` only when `NEW_RELIC_LICENSE_KEY` is set (an in-app require/import loads too late to instrument; without the loader, code loaded through `import` is not instrumented) — plus `newrelic.cjs` config with log forwarding on (`.cjs`: the agent cannot read a `newrelic.js` inside an ES-module package). No key → plain `node`, fully dormant. To turn on: `doppler secrets set NEW_RELIC_LICENSE_KEY=… -p <app> -c prd` (squidmon does this) and redeploy. APM traces + pino logs then flow to NR.
 
 ## .squid manifest
 

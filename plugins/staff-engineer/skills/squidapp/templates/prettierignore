@@ -1,0 +1,8 @@
+# format:check globs services/**, which would otherwise scan build output the
+# moment anyone runs the stack — 80+ generated files, and the pre-commit hook
+# could never pass again.
+node_modules
+dist
+.next
+*.tsbuildinfo
+package-lock.json

@@ -11,7 +11,7 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "husky": "^9",
-    "prettier": "^3"
+    "husky": "^__HUSKY_MAJOR__",
+    "prettier": "^__PRETTIER_MAJOR__"
   }
 }

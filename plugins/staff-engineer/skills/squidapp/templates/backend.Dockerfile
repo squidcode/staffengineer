@@ -15,13 +15,20 @@ RUN npm run build --workspace services/backend    # compiles app + client into d
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+# Secrets arrive at RUNTIME via the Doppler CLI — that's how the fleet delivers them
+# (compose passes DOPPLER_TOKEN). Without this the container ACCEPTS DOPPLER_TOKEN and
+# silently ignores it: no secrets, and the failure surfaces as an app-level error
+# (e.g. Auth.js "MissingSecret") pointing at your config rather than at the image.
+# ca-certificates: alpine ships a minimal store and doppler needs one for TLS.
+RUN apk add --no-cache ca-certificates
+COPY --from=dopplerhq/cli:3 /bin/doppler /usr/local/bin/doppler
 COPY package.json package-lock.json ./
 COPY services/backend/package.json services/backend/
 RUN npm ci --omit=dev --ignore-scripts --workspace services/backend
 COPY --from=build /app/services/backend/dist ./services/backend/dist
-COPY --from=build /app/services/backend/newrelic.js ./services/backend/newrelic.js
+COPY --from=build /app/services/backend/newrelic.cjs ./services/backend/newrelic.cjs
 COPY --from=build /app/services/backend/start.sh ./services/backend/start.sh
 ENV NEW_RELIC_HOME=/app/services/backend
 EXPOSE 3000
-# start.sh preloads New Relic via `node -r newrelic` when a key is set (the proven way).
+# start.sh preloads the New Relic agent (+ its ES-module loader) when a key is set.
 CMD ["sh", "services/backend/start.sh"]

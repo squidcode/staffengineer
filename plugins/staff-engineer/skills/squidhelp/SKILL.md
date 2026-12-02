@@ -8,8 +8,8 @@ description: List the installed squidcode ("squid") skills with one-line descrip
 Discover the squid skills you have installed.
 
 ```bash
-~/.claude/skills/squidhelp/help.sh            # one-liner per skill
-~/.claude/skills/squidhelp/help.sh squidapp   # full description of one
+"${CLAUDE_SKILL_DIR}/help.sh"            # one-liner per skill
+"${CLAUDE_SKILL_DIR}/help.sh" squidapp   # full description of one
 ```
 
 - **No argument** → every installed `squid*` skill with a one-line summary.

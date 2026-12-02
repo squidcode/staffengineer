@@ -2,5 +2,9 @@
 **/.next
 **/dist
 .git
-.env
-.env.*
+# Env files never enter an image: secrets arrive at runtime from Doppler.
+**/.env
+**/.env.*
+# The one exception is public by definition: CI writes Doppler's NEXT_PUBLIC_* keys here
+# right before `docker build`, because `next build` inlines them into the browser bundle.
+!services/*/.env.production

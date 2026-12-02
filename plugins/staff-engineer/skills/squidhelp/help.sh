@@ -6,7 +6,8 @@ set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd -P)"   # -P resolves the install symlink
 BASE="$(dirname "$DIR")"                   # sibling skills live here (tier-aware: only what's installed)
 
-field() { sed -n -E "s/^$1:[[:space:]]*//p" "$2" | head -1; }
+# One frontmatter value. A YAML single-quoted value is unwrapped ('it''s' → it's), so the quoting never reaches the user.
+field() { sed -n -E "s/^$1:[[:space:]]*//p" "$2" | head -1 | sed -E "/^'.*'[[:space:]]*\$/{s/^'//;s/'[[:space:]]*\$//;s/''/'/g;}"; }
 
 want="${1:-}"
 if [ -n "$want" ]; then

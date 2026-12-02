@@ -10,6 +10,10 @@ doppler run -- docker compose up
 
 - Frontend: https://__APP_NAME__.local
 - API: https://__APP_NAME__-api.local
+- Health check: `GET /health` on the backend.
+  - Local: https://__APP_NAME__-api.local/health
+  - Deployed: `<app-url>/api/health` — the backend is served under `/api` and App Platform
+    strips that prefix, so the route in the code stays `/health`.
 
 ## Secrets — Doppler only
 
@@ -20,8 +24,10 @@ Secrets live in Doppler, **never** in a committed `.env`.
 
 ## Prisma
 
+Runs inside the backend container (the database is only reachable there), with the stack up:
+
 ```bash
-doppler run -- npm -w services/backend exec prisma migrate dev
+doppler run -- docker compose exec -w /app/services/backend backend npx prisma migrate dev
 ```
 
 ## Deploy (DigitalOcean)
@@ -31,4 +37,4 @@ doppler run -- npm -w services/backend exec prisma migrate dev
 
 Secrets stay in Doppler (`prd` config) and are injected at deploy — never committed to `.do/app.yaml`.
 
-3. **squidmon** — New Relic APM + Browser monitoring, structured logs, `/health` synthetic, dashboard, and alerts.
+3. **squidmon** — New Relic APM + Browser monitoring, structured logs, a synthetic check on `<app-url>/api/health`, dashboard, and alerts.

@@ -3,3 +3,9 @@ node_modules
 .env.*
 !.env.example
 **/src/generated
+
+# build output — never commit. Committed dist silently lags source, and .next
+# is huge. (Both were missing here originally; agentdate still carries the bug.)
+dist/
+.next/
+*.tsbuildinfo

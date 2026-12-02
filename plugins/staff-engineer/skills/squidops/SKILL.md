@@ -8,7 +8,7 @@ description: Check the squidcode devops toolchain is installed AND authenticated
 Run the doctor. It checks each tool's presence and auth, offers installs, and explains how to authenticate what's missing.
 
 ```bash
-~/.claude/skills/squidops/squidops.sh
+"${CLAUDE_SKILL_DIR}/squidops.sh"
 ```
 
 ## What it checks
