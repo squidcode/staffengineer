@@ -32,6 +32,7 @@ The paid pack adds the whole ship-it lifecycle:
 - **squidmon** — New Relic (APM, Browser, logs, dashboard, alerts)
 - **squidpush** — real-time messaging (Pusher / self-hosted Soketi)
 - **squidflow** — durable workflows / background jobs (Inngest)
+- **squidstore** — file uploads (DigitalOcean Spaces in prod, MinIO locally)
 
 Run **`squidupgrade`** in Claude (or just ask *"unlock the full squid pack"*).
 
