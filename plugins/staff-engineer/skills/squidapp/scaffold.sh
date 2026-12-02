@@ -2,7 +2,11 @@
 set -euo pipefail
 
 # Scaffolds INTO the current directory. App name defaults to the folder name.
-# usage: scaffold.sh [app-name] [doppler-project]
+# usage: scaffold.sh [app-name] [secrets-project] [--secrets doppler|infisical]
+#   --secrets  where the app's secrets live (default doppler; also SQUID_SECRETS=…):
+#              doppler    a Doppler project <app> (config dev) — needs the Doppler CLI + login
+#              infisical  a LOCAL self-hosted Infisical in the app's docker compose (free, no
+#                         account): https://<app>-secrets.local, credentials in .squid/local/
 
 # --- pinned upstream majors: the ONE place to bump them ---------------------------------
 # This script depends on these tools' CLI flags, on the layout of the files they generate
@@ -26,9 +30,18 @@ PRETTIER_MAJOR=3       # format / format:check                          (root pa
 # New Relic agent move together: newrelic 14.13 aborts at startup on Node 24.16–24.18
 # ("Assertion failed: (next_channel_index_) < (kMaxChannels)"), 22 and 24.12 are fine.
 
+SECRETS="${SQUID_SECRETS:-doppler}"; ARGS=()
+while [ $# -gt 0 ]; do case "$1" in
+  --secrets) SECRETS="${2:-}"; shift 2 ;; --secrets=*) SECRETS="${1#*=}"; shift ;;
+  *) ARGS+=("$1"); shift ;;
+esac; done
+set -- ${ARGS[@]+"${ARGS[@]}"}
+case "$SECRETS" in doppler|infisical) ;; *) echo "--secrets must be doppler or infisical (got '$SECRETS')." >&2; exit 2 ;; esac
 APP="${1:-$(basename "$PWD")}"
 DIR="$(cd "$(dirname "$0")" && pwd -P)"   # -P resolves the install symlink so ../lib is reachable
 . "$DIR/../lib/squid.sh"
+. "$DIR/../lib/secrets.sh"
+. "$DIR/infisical-local.sh"
 
 # --- every step is named; a failure says WHICH step, never just an exit code ------------
 STEP="preflight"; WROTE=""
@@ -69,14 +82,17 @@ offer_install() {  # $1 name, $2 install cmd; returns nonzero if declined
   case "$ans" in y|Y) eval "$2" ;; *) return 1 ;; esac
 }
 
-# Doppler — REQUIRED. Holds this app's secrets (no committed .env); every run is
-# `doppler run -- …`. Free account at https://dashboard.doppler.com.
-if ! command -v doppler >/dev/null 2>&1; then
+# Doppler — REQUIRED with --secrets doppler. Holds this app's secrets (no committed .env);
+# every run is `doppler run -- …`. Free account at https://dashboard.doppler.com.
+# Infisical needs no CLI and no account: curl + jq for the setup, node for `npm run secrets --`.
+if [ "$SECRETS" = infisical ]; then
+  for c in curl jq node openssl; do command -v "$c" >/dev/null 2>&1 || { echo "$c not found (needed for the local Infisical): brew install $c" >&2; exit 1; }; done
+elif ! command -v doppler >/dev/null 2>&1; then
   echo "Doppler CLI not found — it stores secrets and injects them at runtime." >&2
   offer_install "Doppler" "brew install dopplerhq/cli/doppler" || \
     { echo "Install it, sign up at dashboard.doppler.com, then re-run." >&2; exit 1; }
 fi
-if ! doppler me >/dev/null 2>&1; then
+if [ "$SECRETS" = doppler ] && ! doppler me >/dev/null 2>&1; then
   echo "Doppler not logged in. Run 'doppler login' (browser auth), then re-run." >&2
   exit 1
 fi
@@ -108,7 +124,7 @@ fi
 # and, on a name collision, ask what to do.
 STEP="resolve the Doppler project"
 DOPPLER_PROJECT="${2:-$APP}"
-if [ "$#" -lt 2 ]; then
+if [ "$#" -lt 2 ] && [ "$SECRETS" = doppler ]; then
   while doppler projects get "$DOPPLER_PROJECT" >/dev/null 2>&1; do
     if [ ! -t 0 ]; then   # no terminal to ask on: the caller decides, via the 2nd argument
       echo "Doppler project \"$DOPPLER_PROJECT\" already exists. Re-run with the project as the 2nd argument:" >&2
@@ -157,18 +173,22 @@ squid_esm services/backend \
 step "root files from templates"
 sed -e "s/__APP_NAME__/$APP/g" -e "s/__HUSKY_MAJOR__/$HUSKY_MAJOR/g" -e "s/__PRETTIER_MAJOR__/$PRETTIER_MAJOR/g" \
   "$DIR/templates/package.json" > package.json
+# --secrets infisical: the docs and compose comments say how to run with the local Infisical
+docs() { if [ "$SECRETS" = infisical ]; then sed -f "$DIR/templates/infisical-docs.sed" "$1"; else cat "$1"; fi; }
 for f in docker-compose.yml docker-compose.prod.yml; do
-  sed "s/__APP_NAME__/$APP/g" "$DIR/templates/$f" > "$f"
+  docs "$DIR/templates/$f" | sed "s/__APP_NAME__/$APP/g" > "$f"
 done
 for f in README.md CLAUDE.md; do
-  sed -e "s/__APP_NAME__/$APP/g" -e "s/__DOPPLER_PROJECT__/$DOPPLER_PROJECT/g" \
-    "$DIR/templates/$f" > "$f"
+  docs "$DIR/templates/$f" | sed -e "s/__APP_NAME__/$APP/g" -e "s/__DOPPLER_PROJECT__/$DOPPLER_PROJECT/g" > "$f"
 done
 mkdir -p .github/workflows .husky
 cp "$DIR/templates/ci.yml" .github/workflows/ci.yml
 cp "$DIR/templates/gitignore" .gitignore
 cp "$DIR/templates/prettierignore" .prettierignore
 cp "$DIR/templates/dockerignore" .dockerignore
+# .squid/secrets.mjs: how the images and CI read secrets when the app uses Infisical (inert with
+# Doppler, but always present so the app can move providers without a new image layout)
+sec_runner_install
 
 # production: multi-stage Dockerfiles (compiled output only) + Next standalone output
 step "service files from templates"
@@ -199,16 +219,26 @@ sed "s/__APP_NAME__/$APP/g" "$DIR/templates/backend/newrelic.cjs" > services/bac
 npm pkg set scripts.typecheck="tsc --noEmit" -w services/backend
 npm pkg set scripts.typecheck="next typegen && tsc --noEmit" -w services/frontend
 
-# --- Doppler: secrets live here, NEVER in a committed .env ---
-step "Doppler: project $DOPPLER_PROJECT + dev secrets"
+# --- secrets: Doppler or the local Infisical, NEVER a committed .env ---
+squid_init
+squid_set secrets "$SECRETS"   # lib/secrets.sh reads the provider from here
+if [ "$SECRETS" = infisical ]; then
+  step "Infisical (local): docker compose service secrets + dev secrets"
+  infisical_local_compose "$APP"
+  npm pkg set scripts.secrets="node .squid/secrets.mjs run --"   # npm run secrets -- <command>
+  infisical_local_up "$APP"
+  sec_config_ensure "$DOPPLER_PROJECT" dev
+else
+  step "Doppler: project $DOPPLER_PROJECT + dev secrets"
+  sec_project_ensure "$DOPPLER_PROJECT"   # no-op if reusing
+  sec_dir_setup "$DOPPLER_PROJECT" dev
+fi
 PW="$(openssl rand -hex 16)"
-doppler projects create "$DOPPLER_PROJECT" >/dev/null 2>&1 || true   # no-op if reusing
-doppler setup -p "$DOPPLER_PROJECT" -c dev --no-interactive
-doppler secrets set \
+sec_put_many "$DOPPLER_PROJECT" dev \
   POSTGRES_PASSWORD="$PW" \
   DATABASE_URL="postgresql://postgres:$PW@db:5432/$APP" \
-  CORS_ORIGINS="https://$APP.local" \
-  -p "$DOPPLER_PROJECT" -c dev >/dev/null
+  CORS_ORIGINS="https://$APP.local"
+[ "$SECRETS" = doppler ] || infisical_local_dev_token "$DOPPLER_PROJECT"
 
 # backend: Prisma + New Relic + pino
 step "npm install (workspaces)"
@@ -258,13 +288,11 @@ chmod +x .husky/pre-commit
 step ".squid/config.yml"
 squid_init
 squid_default app "$APP"
-squid_default secrets doppler          # doppler | dotenv (dotenv = tracked follow-up)
+squid_default secrets doppler          # doppler | infisical (squidsecrets: production Infisical, migration)
 squid_default monitoring newrelic      # newrelic | none
 squid_default realtime none            # pusher | none
 squid_default workflows none           # inngest | none
-squid_default dopplerProject "$DOPPLER_PROJECT"
-[ "$(squid_get secrets doppler)" = dotenv ] && \
-  echo "note: .squid secrets=dotenv isn't honored yet — scaffolded with Doppler." >&2
+if [ "$SECRETS" = doppler ]; then squid_default dopplerProject "$DOPPLER_PROJECT"; else squid_default secretsProject "$DOPPLER_PROJECT"; fi
 
 # Normalize generated files. `prisma init` and nest emit their config files in a style
 # prettier rejects, so a freshly scaffolded app failed its OWN format:check (and therefore
@@ -273,8 +301,13 @@ step "prettier: normalize generated files"
 npx --no -- prettier --write "services/**/*.{ts,tsx,js,jsx,json}" >/dev/null
 
 echo
-echo "Scaffolded $APP (Doppler project: $DOPPLER_PROJECT). Next:"
-echo "  doppler run -- docker compose up"
+RUN="$(sec_run_hint)"
+if [ "$SECRETS" = infisical ]; then
+  echo "Scaffolded $APP (secrets: local Infisical https://$APP-secrets.local, project $DOPPLER_PROJECT-dev). Next:"
+else
+  echo "Scaffolded $APP (Doppler project: $DOPPLER_PROJECT). Next:"
+fi
+echo "  $RUN docker compose up"
 echo "  FE  https://$APP.local"
 echo "  API https://$APP-api.local   (health: /health)"
-echo "  migrate: doppler run -- docker compose exec -w /app/services/backend backend npx prisma migrate dev"
+echo "  migrate: $RUN docker compose exec -w /app/services/backend backend npx prisma migrate dev"

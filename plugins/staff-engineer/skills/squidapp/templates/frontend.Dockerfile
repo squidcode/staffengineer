@@ -29,6 +29,8 @@ COPY --from=dopplerhq/cli:3 /bin/doppler /usr/local/bin/doppler
 COPY --from=build /app/services/frontend/.next/standalone ./
 COPY --from=build /app/services/frontend/.next/static ./services/frontend/.next/static
 COPY --from=build /app/services/frontend/public ./services/frontend/public
+# With Infisical (secrets: infisical) the server starts through this instead (plain node).
+COPY --from=build /app/.squid/secrets.mjs ./.squid/secrets.mjs
 EXPOSE 3000
 # Conditional so a local prod-compose run without a token still works.
-CMD ["sh","-c","if [ -n \"$DOPPLER_TOKEN\" ]; then exec doppler run -- node services/frontend/server.js; else exec node services/frontend/server.js; fi"]
+CMD ["sh","-c","if [ -n \"$DOPPLER_TOKEN\" ]; then exec doppler run -- node services/frontend/server.js; elif [ -n \"$INFISICAL_TOKEN\" ]; then exec node .squid/secrets.mjs run -- node services/frontend/server.js; else exec node services/frontend/server.js; fi"]

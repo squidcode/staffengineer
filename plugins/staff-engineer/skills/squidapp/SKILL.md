@@ -1,6 +1,6 @@
 ---
 name: squidapp
-description: Scaffold a new squidcode app locally — Next.js (TS) frontend + NestJS/Prisma (TS) backend + Postgres container, wired with a root docker-compose using OrbStack magic domains (no host port conflicts), secrets in a per-app Doppler project (never a committed .env), husky pre-commit running lint/prettier/tsc/tests, and a GitHub Actions workflow running those four checks in parallel on every PR. Use when the user says "squidapp", "scaffold an app", "new squidcode app", "bootstrap a project", or describes wanting this FE/BE/Postgres stack.
+description: Scaffold a new squidcode app locally — Next.js (TS) frontend + NestJS/Prisma (TS) backend + Postgres container, wired with a root docker-compose using OrbStack magic domains (no host port conflicts), secrets in a per-app Doppler project or, with --secrets infisical, a local Infisical in the same docker compose (never a committed .env), husky pre-commit running lint/prettier/tsc/tests, and a GitHub Actions workflow running those four checks in parallel on every PR. Use when the user says "squidapp", "scaffold an app", "new squidcode app", "bootstrap a project", or describes wanting this FE/BE/Postgres stack.
 ---
 
 # squidapp
@@ -10,6 +10,8 @@ Run the bundled script **from inside an empty, freshly-created folder** — it s
 ```bash
 mkdir -p ~/dev/squidcode/myapp && cd ~/dev/squidcode/myapp
 "${CLAUDE_SKILL_DIR}/scaffold.sh"                 # app-name defaults to folder name
+"${CLAUDE_SKILL_DIR}/scaffold.sh" --secrets infisical   # secrets in a local Infisical instead of Doppler
+"${CLAUDE_SKILL_DIR}/local-secrets.sh"            # (infisical) a fresh clone / reset volume: start + bootstrap it again
 ```
 
 ⚠️ It writes into the current directory (including `CLAUDE.md`, `README.md`, `package.json`). **Never run it in a non-empty folder or an umbrella dir of projects** — it would bury existing files. The script refuses to run unless `$PWD` is empty (a `.git`/`.envrc` is tolerated), but always `mkdir && cd` into a new dir first.
@@ -19,7 +21,7 @@ mkdir -p ~/dev/squidcode/myapp && cd ~/dev/squidcode/myapp
 ### Preflight (runs first)
 
 The script checks tooling before scaffolding and offers `brew` installs (relay any prompt to the user):
-- **Doppler** (required) — must be installed and logged in (`doppler login`); secrets + every run depend on it. Exits if missing/unauthed.
+- **Doppler** (the default, `--secrets doppler`) — must be installed and logged in (`doppler login`); secrets + every run depend on it. Exits if missing/unauthed. With `--secrets infisical` no Doppler account is needed locally (curl, jq, node, openssl, docker instead).
 - **OrbStack** (required) — must be the active Docker provider (`docker context show` = `orbstack`); the `.local` HTTPS domains depend on it. Exits if Docker Desktop is active instead.
 - **New Relic CLI** (optional, non-blocking) — only suggested; APM/logs stay dormant without a key.
 
@@ -68,9 +70,12 @@ The backend is what the pinned Nest CLI generates — today an **ES-module** pac
 
 `prisma migrate dev` writes a migration into `services/backend/prisma/migrations/`; commit it. The production backend image can apply it itself: `prisma` (the CLI) and `dotenv` (imported by the prisma config file) are **runtime** dependencies of the backend, and the image carries `prisma/`, the prisma config file and `migrate.sh`. On DigitalOcean, squidinfra runs `sh services/backend/migrate.sh` as a PRE_DEPLOY job before every deployment (a failure stops the rollout); squidci checks the migrations in CI. `migrate.sh` prints JSON events (`migrate_start`, `migrate_waiting`, `migrate_ok`, `migrate_failed` with a UTC `restore_point`), waits up to `MIGRATE_WAIT_SECONDS` (60) for the database, uses `MIGRATE_DATABASE_URL` (a direct connection) when set, else `DATABASE_URL`, and under Doppler keeps those two from the environment (`doppler run --preserve-env`). The rules for writing migrations are in the app's `CLAUDE.md`.
 
-## Secrets — Doppler only
+## Secrets — Doppler or a local Infisical
 
-Secrets live in Doppler, never in a committed `.env`. `${VAR}` in `docker-compose.yml` is interpolated from the Doppler-injected shell, so every run is `doppler run -- …`. Add a secret with `doppler secrets set KEY=value -p <app> -c dev`; never write it to a file.
+Secrets never live in a committed `.env`. `${VAR}` in `docker-compose.yml` is interpolated from the injected shell:
+
+- **Doppler** (default): every run is `doppler run -- …`; add a secret with `printf '%s' "$VALUE" | doppler secrets set KEY -p <app> -c dev`.
+- **Infisical** (`--secrets infisical`, local dev only, free): three extra compose services (`secrets` = Infisical at `https://<app>-secrets.local`, `secrets-db`, `secrets-redis`), bootstrapped without prompts (admin, org, project `<app>-dev`, a read-only machine identity). Every run is `npm run secrets -- …` (`.squid/secrets.mjs`, plain Node; it starts the `secrets` service if needed). The instance's keys and logins are only in `.squid/local/` (0600, gitignored, never in an image). Production on Infisical is squidsecrets (premium).
 
 ## Deploying
 
@@ -86,7 +91,7 @@ Scaffolding writes `.squid/config.yml` — the app's choices, read by every squi
 
 ```yaml
 app: myapp
-secrets: doppler          # doppler | dotenv  (dotenv = tracked follow-up, not honored yet)
+secrets: doppler          # doppler | infisical | dotenv  (dotenv = tracked follow-up, not honored yet)
 monitoring: newrelic      # newrelic | none   (none → squidmon skips)
 realtime: none            # pusher | none     (squidpush sets pusher)
 workflows: none           # inngest | none    (squidflow sets inngest)

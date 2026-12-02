@@ -1,6 +1,8 @@
 node_modules
 .env
 .env.*
+# a local Infisical's settings and logins (secrets: infisical) — never committed
+.squid/local/
 !.env.example
 **/src/generated
 

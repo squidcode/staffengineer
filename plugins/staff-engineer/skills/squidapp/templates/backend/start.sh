@@ -14,6 +14,11 @@ if [ -n "$DOPPLER_TOKEN" ] && [ -z "$DOPPLER_WRAPPED" ]; then
   export DOPPLER_WRAPPED=1
   exec doppler run -- sh "$0" "$@"
 fi
+# The same with Infisical (secrets: infisical): .squid/secrets.mjs reads the config INFISICAL_TOKEN
+# names, then runs this script again without the token. No token = no-op.
+if [ -n "$INFISICAL_TOKEN" ]; then
+  exec node "$(dirname "$0")/../../.squid/secrets.mjs" run -- sh "$0" "$@"
+fi
 
 if [ -n "$NEW_RELIC_LICENSE_KEY" ]; then
   exec node --import newrelic/esm-loader.mjs -r newrelic services/backend/dist/main.js

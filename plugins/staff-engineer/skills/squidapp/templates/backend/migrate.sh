@@ -20,6 +20,9 @@ if [ -n "${DOPPLER_TOKEN:-}" ] && [ -z "${DOPPLER_WRAPPED:-}" ]; then
   export DOPPLER_WRAPPED=1
   exec doppler run --preserve-env="DATABASE_URL,MIGRATE_DATABASE_URL" -- sh "$0" "$@"
 fi
+if [ -n "${INFISICAL_TOKEN:-}" ]; then   # Infisical: the same, through .squid/secrets.mjs (drops the token)
+  exec node "$(dirname "$0")/../../.squid/secrets.mjs" run --preserve-env="DATABASE_URL,MIGRATE_DATABASE_URL" -- sh "$0" "$@"
+fi
 
 cd "$(dirname "$0")" || exit 1   # the backend package: prisma/, the prisma config file
 doppler="unset"; [ -n "${DOPPLER_WRAPPED:-}" ] && doppler="set"

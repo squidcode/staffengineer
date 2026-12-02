@@ -28,6 +28,8 @@ RUN npm ci --omit=dev --ignore-scripts --workspace services/backend
 COPY --from=build /app/services/backend/dist ./services/backend/dist
 COPY --from=build /app/services/backend/newrelic.cjs ./services/backend/newrelic.cjs
 COPY --from=build /app/services/backend/start.sh ./services/backend/start.sh
+# With Infisical (secrets: infisical) start.sh / migrate.sh read secrets through this (plain node).
+COPY --from=build /app/.squid/secrets.mjs ./.squid/secrets.mjs
 # Migrations run from this same image (App Platform PRE_DEPLOY job `migrate`, command
 # `sh services/backend/migrate.sh`): the prisma CLI + dotenv are runtime dependencies for
 # that, and the schema, the migrations and the prisma config file ship with the image.
