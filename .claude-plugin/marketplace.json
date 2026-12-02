@@ -1,16 +1,16 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "staffengineer",
-  "description": "Staff Engineer — free squidcode skills for Claude Code: scaffold a full-stack app locally and keep your devops toolchain honest.",
+  "description": "Five free Claude Code skills for macOS apps you ship to DigitalOcean: squidapp scaffolds the app, squidops checks the toolchain, squidhelp lists skills, squidup updates them, and squidupgrade installs the paid pack with a license key.",
   "owner": { "name": "Tamas Kalman", "email": "ktamas77@gmail.com" },
   "plugins": [
     {
       "name": "staff-engineer",
-      "description": "squidapp (Next.js + NestJS/Prisma + Postgres scaffolder) + squidops (toolchain doctor), plus squidup/squidupgrade.",
+      "description": "Free macOS + DigitalOcean skills: squidapp, squidops, squidhelp, squidup, and squidupgrade. With a license key, squidup and squidupgrade download the paid pack from https://staffengineer.dev/api/pack. Without one, squidup only refreshes these free skills from this repo.",
       "source": "./plugins/staff-engineer",
       "author": { "name": "Tamas Kalman", "email": "ktamas77@gmail.com" },
       "category": "development",
-      "homepage": "https://github.com/squidcode/staffengineer"
+      "homepage": "https://staffengineer.dev"
     }
   ]
 }

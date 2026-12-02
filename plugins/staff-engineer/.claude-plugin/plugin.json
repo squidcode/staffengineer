@@ -1,10 +1,10 @@
 {
   "name": "staff-engineer",
   "version": "0.1.0",
-  "description": "Free squidcode skills: squidapp (scaffold a Next.js + NestJS/Prisma + Postgres app) + squidops (toolchain doctor), with squidup + squidupgrade.",
+  "description": "Free macOS + DigitalOcean skills: squidapp, squidops, squidhelp, squidup, and squidupgrade. With a license key, squidup and squidupgrade download the paid pack from https://staffengineer.dev/api/pack. Without one, squidup only refreshes these free skills from this repo.",
   "author": { "name": "Tamas Kalman", "email": "ktamas77@gmail.com" },
-  "homepage": "https://github.com/squidcode/staffengineer",
+  "homepage": "https://staffengineer.dev",
   "repository": "https://github.com/squidcode/staffengineer",
   "license": "MIT",
-  "keywords": ["scaffolding", "devops", "nextjs", "nestjs", "prisma", "docker", "doppler", "claude-code", "skills"]
+  "keywords": ["scaffolding", "devops", "nextjs", "nestjs", "prisma", "docker", "doppler", "claude-code", "skills", "macos", "digitalocean"]
 }

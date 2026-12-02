@@ -1,31 +1,49 @@
 # Staff Engineer 🦑
 
-**Free [Claude Code](https://code.claude.com) skills that give Claude staff-engineer instincts for shipping real apps.**
+[![staffengineer.dev](https://img.shields.io/badge/staffengineer.dev-site-0f766e)](https://staffengineer.dev/?utm_source=github&utm_medium=readme)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97706)](https://code.claude.com/docs/en/plugins)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
 
-A small, opinionated toolkit: scaffold a production-shaped full-stack app in seconds, and keep your dev machine's toolchain honest — all with best practices baked in (Docker, Doppler or Infisical secrets, OrbStack domains, pre-commit checks, parallel CI).
+**Free Claude Code skills that scaffold a production-shaped app on your Mac, and a one-time paid pack that ships it to DigitalOcean.**
 
-## Install (Claude Code marketplace)
+For developers on **macOS** (Claude Code, Docker through OrbStack, Doppler for secrets) who run production on **DigitalOcean** (App Platform, Container Registry, managed Postgres, Spaces).
+
+The site, with the full skill list and the $99 checkout: [staffengineer.dev](https://staffengineer.dev/?utm_source=github&utm_medium=readme).
+
+## Demo
+
+A demo GIF or screenshot belongs here. It is not in the repo yet.
+
+<!-- When the recording exists, replace the line above with:
+![Scaffold an app on a Mac and ship it to DigitalOcean](docs/demo.gif)
+-->
+
+## Install
+
+In Claude Code:
 
 ```
 /plugin marketplace add squidcode/staffengineer
 /plugin install staff-engineer@staffengineer
 ```
 
-Then just talk to Claude — e.g. *"scaffold a new app called orbit"* or *"check my devops toolchain"*.
+Then talk to Claude. For example: *"scaffold a new app called orbit"* or *"check my devops toolchain"*.
 
-## What's included (free)
+## Five free skills
 
 | Skill | What it does |
 |-------|--------------|
 | **squidapp** | Scaffold a local app: Next.js + NestJS/Prisma + Postgres, OrbStack magic domains, secrets in Doppler or a local Infisical (`--secrets infisical`), never a committed `.env`, CORS allow-list + HSTS in production, husky pre-commit, parallel PR CI. Multi-stage prod Dockerfiles (the backend image can run its own migrations). |
 | **squidops** | Devops toolchain doctor: checks brew, git, gh, doctl, AWS CLI, gcloud, Doppler, New Relic CLI, Cloudflare wrangler and Resend are installed **and authenticated**; offers installs and explains how to log in. |
 | **squidhelp** | List your installed squid skills, or show one in detail (`squidhelp <name>`). |
-| **squidup** | Update your installed squid skills to the latest. |
-| **squidupgrade** | Unlock the full pack (deploy + monitoring + more). |
+| **squidup** | Update the installed skills. With no license key it refreshes these free skills from this public repo. With a saved license key it downloads the paid pack (see below). |
+| **squidupgrade** | Buy and install the paid pack: opens the pricing page, saves your license key, then downloads the pack. |
 
-## Upgrade to the full pack
+## Paid pack — 11 more skills, $99 once
 
-The paid pack adds the whole ship-it lifecycle:
+The free skills get the app running on your machine. The paid pack adds the ship-it lifecycle: **11 skills**, **$99 once** (every later skill included), **14-day money-back**.
+
+[Get the pack — $99](https://staffengineer.dev/pricing?utm_source=github&utm_medium=readme)
 
 - **squidinfra** — DigitalOcean infra (container registry, App Platform, managed Postgres, migrations before every deploy)
 - **squidci** — GitHub Actions CI/CD (checks + migrations → build amd64 → push DOCR → deploy → health check)
@@ -39,7 +57,38 @@ The paid pack adds the whole ship-it lifecycle:
 - **squidmail** — transactional email (Resend or Sepiasend in production, Mailpit locally)
 - **squidstore** — file uploads (DigitalOcean Spaces in production, MinIO locally)
 
-Run **`squidupgrade`** in Claude (or just ask *"unlock the full squid pack"*).
+In Claude, run **`squidupgrade`** (or ask *"unlock the full squid pack"*). The license key arrives by email after checkout.
+
+## What squidup and squidupgrade fetch
+
+Only these two skills contact the network, and only when you run them. Installing this plugin does not.
+
+The license key from the purchase email is the only credential they send. They do not send a GitHub token, a cloud token, or any other secret.
+
+For one run of `squidup`, the key is taken in this order:
+
+1. `SQUID_LICENSE_KEY` in the environment. `squidup` uses it for that run and does not save it.
+2. Otherwise the first line of `${XDG_CONFIG_HOME:-$HOME/.config}/staffengineer/license`. That file is created mode 600. When it holds a key it wins over the Keychain, because a Keychain save deletes the file.
+3. Otherwise the macOS Keychain generic password whose account is the current user and whose service is `squidskills-license`, read with `security find-generic-password -w`.
+
+If that Keychain item cannot be read (the Keychain is locked and the session cannot prompt), `squidup` stops and changes nothing. It does not treat the failure as "no license", and it does not replace a paid install with the free skills. Unlock the Keychain, or pass `SQUID_LICENSE_KEY` for that run.
+
+`squidupgrade` is what saves a key. Pass it as `SQUID_LICENSE_KEY`. A positional argument still works, and it shows up in the process list, which is why the script tells you not to use one. When `security` works and the key has no spaces or control characters, the key is written to the Keychain through `security -i` (stdin, not an argument). Otherwise it is written to the mode-600 file above. `--forget` deletes the Keychain item and the file. When a key is already saved, `squidupgrade` runs `squidup` and does not ask again.
+
+**No license key.** `squidup` does not contact staffengineer.dev. It runs `git clone --depth 1` of `SQUID_FREE_REPO`, default `https://github.com/squidcode/staffengineer.git`. The clone command passes no token. It copies `plugins/staff-engineer/skills/` (`lib`, `squidops`, `squidapp`, `squidhelp`, `squidup`, `squidupgrade`) into `CLAUDE_SKILLS_DIR`, default `~/.claude/skills`, and deletes `.staff-engineer-version` there so a later licensed update will not skip the download. A marketplace install of the free plugin can also refresh with `/plugin update`.
+
+**With a license key.** The key goes out only as an `Authorization: Bearer` header. The header is written to a temp file created with mode 0600 and passed to `curl` as `-H @file`, so the key is not in the URL and not in the process list. User-Agent is `squidup`. Accept is `application/json, application/zip`. The base URL is `SQUID_PACK_URL`, default `https://staffengineer.dev/api/pack` (a trailing slash is removed).
+
+1. `GET https://staffengineer.dev/api/pack/latest` (30 second timeout). The JSON must include `version` and `sha256` (64 hex digits). If `~/.claude/skills/.staff-engineer-version` is already that version, it stops, unless you passed `--force`.
+2. Otherwise `GET https://staffengineer.dev/api/pack/download?version=<version>` (300 second timeout). The body is a zip of skill directories. Its sha256 must match step 1, and the `VERSION` file inside the zip must equal `version`. Only then are those directories swapped into `~/.claude/skills`, all of them or none, and the version file is written.
+
+A rejected key (HTTP 401 `missing_license` or HTTP 403 `invalid_license`) exits 3 and leaves the installed skills as they were. No response, or HTTP 503, exits 4 and leaves them unchanged. Any other failure leaves them unchanged.
+
+`squidupgrade` with no key saved does not download. It prints what the paid pack adds and opens `SQUID_SHOP_URL` (default [https://staffengineer.dev/pricing](https://staffengineer.dev/pricing?utm_source=github&utm_medium=readme)) with `open` or `xdg-open`, unless `SQUID_NO_OPEN=1`. On a terminal it can read a key without echoing it, then save and install. Without a terminal it exits without installing.
+
+`SQUID_FREE_REPO`, `SQUID_PACK_URL`, and `SQUID_SHOP_URL` are overrides on the machine running the script. Nothing remote chooses those URLs.
+
+When the free skills came from this marketplace, the paid zip is installed in `~/.claude/skills` beside the plugin. Remove the `staff-engineer` plugin afterwards (`/plugin`) so the free skills are not listed twice.
 
 ## License
 
