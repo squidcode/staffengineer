@@ -18,7 +18,9 @@ if [ -n "$want" ]; then
   exit 0
 fi
 
-printf '\nsquid skills — run `squidhelp <name>` for detail:\n\n'
+# Installed version: the full pack's version file (squidup), else the free plugin's manifest.
+ver="$(cat "$BASE/.staff-engineer-version" 2>/dev/null || sed -n -E 's/.*"version":[[:space:]]*"([^"]+)".*/\1/p' "$BASE/../.claude-plugin/plugin.json" 2>/dev/null | head -1 || true)"
+printf '\nsquid skills%s — run `squidhelp <name>` for detail:\n\n' "${ver:+ (Staff Engineer $ver)}"
 for d in "$BASE"/squid*/; do
   [ -f "$d/SKILL.md" ] || continue
   name="$(field name "$d/SKILL.md")"
