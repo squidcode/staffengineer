@@ -10,6 +10,9 @@
     "test": "npm run test --workspaces --if-present",
     "prepare": "husky"
   },
+  "overrides": {
+    "@prisma/config": { "effect": "3.22.1" }
+  },
   "devDependencies": {
     "husky": "^__HUSKY_MAJOR__",
     "prettier": "^__PRETTIER_MAJOR__"

@@ -22,7 +22,10 @@ PLUGIN_SKILLS="plugins/staff-engineer/skills"
 FREE_ITEMS="lib squidops squidapp squidhelp squidup squidupgrade"   # lib is squidapp's ../lib helper
 PACK_URL="${SQUID_PACK_URL:-https://staffengineer.dev/api/pack}"; PACK_URL="${PACK_URL%/}"
 HELP_URL="${SQUID_SHOP_URL:-https://staffengineer.dev/pricing}"
-VERSION_FILE="$SKILLS_DIR/.staff-engineer-version"                  # which full pack is installed
+VERSION_NAME=.staff-engineer-version
+VERSION_FILE="$SKILLS_DIR/$VERSION_NAME"
+TRANSACTION="$SKILLS_DIR/.staff-engineer-transaction"
+DISCARD="$SKILLS_DIR/.staff-engineer-discard"
 LOCK="$SKILLS_DIR/.staff-engineer-lock"                             # held while the skills are being replaced
 LOCK_WAIT="${SQUID_LOCK_WAIT:-60}"; case "$LOCK_WAIT" in ""|*[!0-9]*) LOCK_WAIT=60 ;; esac
 LOCK_MAX_AGE=10                                                     # minutes; an install takes seconds
@@ -31,7 +34,7 @@ DIR="$(cd "$(dirname "$0")" && pwd -P)"
 UPGRADE="$(dirname "$DIR")/squidupgrade/upgrade.sh"
 . "$DIR/license.sh"
 
-tmp=""; stage=""; old=""; swap_names=""; swap_done=""; locked=""
+tmp=""; locked=""
 
 die() { echo "✗ $1" >&2; exit "${2:-1}"; }
 
@@ -83,7 +86,7 @@ unlock() { [ -z "$locked" ] || { rm -rf "$LOCK"; locked=""; }; }
 # abandoned <staging-dir> → true when the run that made it (the pid in its name) is gone
 abandoned() { [ -d "$1" ] && { [ "${1##*.}" = "$$" ] || ! running "${1##*.}"; }; }
 
-# recover — finish what a killed run (kill -9, power loss) could not: its staging directories
+# Recover interrupted installs made by older updaters. Their staging directories
 # .staff-engineer-new.<pid> and .staff-engineer-old.<pid> are still there, and if it died in
 # the middle of the swap the installed skills are part new, part old, with one missing.
 #   • Its "new" directory still holds skills → the swap never completed and the version file
@@ -92,13 +95,8 @@ abandoned() { [ -d "$1" ] && { [ "${1##*.}" = "$$" ] || ! running "${1##*.}"; };
 #   • Its "new" directory is empty or gone → the swap was complete: the old copies are deleted,
 #     except one whose skill is missing from the install, which is put back rather than lost.
 # Both directories are then removed. Directories of a run that is still alive are left alone.
-recover() {
-  local d n mid put any=""
-  for d in "$SKILLS_DIR"/.staff-engineer-new.* "$SKILLS_DIR"/.staff-engineer-old.*; do
-    if abandoned "$d"; then any=1; fi
-  done
-  [ -n "$any" ] || return 0
-  lock
+recover_legacy() {
+  local d n mid put
   for d in "$SKILLS_DIR"/.staff-engineer-old.*; do
     abandoned "$d" || continue
     put=""; mid="$(ls -A "$SKILLS_DIR/.staff-engineer-new.${d##*.}" 2>/dev/null || true)"
@@ -114,25 +112,48 @@ recover() {
   for d in "$SKILLS_DIR"/.staff-engineer-new.*; do
     if abandoned "$d"; then rm -rf "$d"; fi
   done
-  unlock
+  return 0
+}
+
+exists() { [ -e "$1" ] || [ -L "$1" ]; }
+
+# Record which paths started absent before renaming any. Restoring a backup by rename
+# also clears its rollback entry, so recovery can itself be interrupted and retried.
+finish_transaction() {
+  local backup absent name
+  rm -rf "$DISCARD" || return 1
+  [ -d "$TRANSACTION" ] || return 0
+  if [ -d "$TRANSACTION/ready" ] && [ ! -d "$TRANSACTION/committed" ]; then
+    for backup in "$TRANSACTION/old"/* "$TRANSACTION/old/$VERSION_NAME"; do
+      exists "$backup" || continue
+      name="${backup##*/}"
+      rm -rf "${SKILLS_DIR:?}/$name" && mv "$backup" "$SKILLS_DIR/$name" || return 1
+    done
+    for absent in "$TRANSACTION/absent"/* "$TRANSACTION/absent/$VERSION_NAME"; do
+      [ -f "$absent" ] || continue
+      rm -rf "${SKILLS_DIR:?}/${absent##*/}" || return 1
+    done
+    echo "An update was interrupted. The previous skills and version were put back." >&2
+  fi
+  # Retire the journal before removing any of its contents.
+  mv "$TRANSACTION" "$DISCARD" && rm -rf "$DISCARD"
+}
+
+recover() {
+  finish_transaction || die "Could not recover $TRANSACTION. Fix the filesystem error and retry."
+  recover_legacy
 }
 
 cleanup() {
+  local rc=$?
   set +e
-  if [ -n "$swap_names" ]; then                 # stopped halfway through the swap: put the old skills back
-    for n in $swap_names; do
-      if [ -e "$old/$n" ] || [ -L "$old/$n" ]; then
-        rm -rf "${SKILLS_DIR:?}/${n:?}"; mv "$old/$n" "$SKILLS_DIR/$n"
-      else
-        case " $swap_done " in *" $n "*) rm -rf "${SKILLS_DIR:?}/${n:?}" ;; esac
-      fi
-    done
-    echo "✗ The update did not finish. The skills you had before were put back." >&2
+  if [ -n "$locked" ] && ! finish_transaction; then
+    echo "✗ Could not finish cleaning up the update. Fix the filesystem error and retry." >&2
+    rc=1
   fi
-  [ -z "$stage" ] || rm -rf "$stage"
-  [ -z "$old" ] || rm -rf "$old"
   [ -z "$tmp" ] || rm -rf "$tmp"
   unlock
+  exit "$rc"
 }
 
 sha256_of() {
@@ -176,36 +197,29 @@ EOF
   esac
 }
 
-# install_pack <unpacked-dir> <version> — replace the installed skill directories with the
-# pack's. Everything is copied next to the install first; the swap itself is only renames,
-# and cleanup() undoes it if it stops halfway.
-install_pack() {
-  local src="$1" version="$2" names="" n d
-  for d in "$src"/*/; do
-    n="$(basename "$d")"
-    case "$n" in ""|*[!a-z0-9-]*) continue ;; esac
-    if [ "$n" = lib ] || [ -f "$src/$n/SKILL.md" ]; then names="$names $n"; fi
-  done
-  [ -n "$names" ] || die "The downloaded pack has no skills in it. Nothing was changed."
-
+# An empty version removes the paid marker as part of the free update.
+install_skills() {
+  local src="$1" version="$2" names="$3" n
   lock
-  stage="$SKILLS_DIR/.staff-engineer-new.$$"; old="$SKILLS_DIR/.staff-engineer-old.$$"
-  rm -rf "$stage" "$old"; mkdir "$stage" "$old"
-  for n in $names; do cp -R "$src/$n" "$stage/$n"; done
-
-  swap_names="$names"
-  for n in $names; do
-    if [ -e "$SKILLS_DIR/$n" ] || [ -L "$SKILLS_DIR/$n" ]; then mv "$SKILLS_DIR/$n" "$old/$n"; fi
-    mv "$stage/$n" "$SKILLS_DIR/$n"
-    swap_done="$swap_done $n"
+  recover
+  mkdir "$TRANSACTION" "$TRANSACTION/new" "$TRANSACTION/old" "$TRANSACTION/absent"
+  for n in $names; do cp -R "$src/$n" "$TRANSACTION/new/$n"; done
+  if [ -n "$version" ]; then printf '%s\n' "$version" > "$TRANSACTION/new/$VERSION_NAME"; fi
+  for n in $names "$VERSION_NAME"; do
+    if ! exists "$SKILLS_DIR/$n"; then : > "$TRANSACTION/absent/$n"; fi
   done
-  printf '%s\n' "$version" > "$VERSION_FILE"
-  swap_names=""                                 # committed
+  mkdir "$TRANSACTION/ready"
+
+  for n in $names "$VERSION_NAME"; do
+    if exists "$SKILLS_DIR/$n"; then mv "$SKILLS_DIR/$n" "$TRANSACTION/old/$n"; fi
+    if exists "$TRANSACTION/new/$n"; then mv "$TRANSACTION/new/$n" "$SKILLS_DIR/$n"; fi
+  done
+  mkdir "$TRANSACTION/committed"
   for n in $names; do echo "  ✓ $n"; done
 }
 
 paid_update() {
-  local key="$1" force="$2" code version sha installed got
+  local key="$1" force="$2" code version sha installed got d n names=""
   command -v curl >/dev/null 2>&1 || die "curl is needed to download the full pack."
   command -v unzip >/dev/null 2>&1 || die "unzip is needed to install the full pack."
   tmp="$(mktemp -d)"
@@ -219,7 +233,14 @@ paid_update() {
   case "$version" in ""|[!0-9A-Za-z]*|*[!0-9A-Za-z._-]*) die "Unexpected answer from $PACK_URL/latest. Nothing was changed." ;; esac
   printf '%s' "$sha" | grep -Eq '^[0-9a-f]{64}$' || die "Unexpected answer from $PACK_URL/latest. Nothing was changed."
 
-  installed="$(head -n 1 "$VERSION_FILE" 2>/dev/null || true)"
+  if [ -d "$SKILLS_DIR" ]; then
+    lock
+    recover
+    installed="$(head -n 1 "$VERSION_FILE" 2>/dev/null || true)"
+    unlock
+  else
+    installed=""
+  fi
   if [ "$installed" = "$version" ] && [ "$force" != 1 ]; then
     echo "Already up to date: full pack $version."
     return 0
@@ -235,7 +256,13 @@ paid_update() {
   unzip -q "$tmp/pack.zip" -d "$tmp/pack" || die "The downloaded pack could not be unpacked. Nothing was changed."
   [ "$(head -n 1 "$tmp/pack/VERSION" 2>/dev/null || true)" = "$version" ] || die "The downloaded pack is not version $version. Nothing was changed."
 
-  install_pack "$tmp/pack" "$version"
+  for d in "$tmp/pack"/*/; do
+    n="$(basename "$d")"
+    case "$n" in ""|*[!a-z0-9-]*) continue ;; esac
+    if [ "$n" = lib ] || [ -f "$tmp/pack/$n/SKILL.md" ]; then names="$names $n"; fi
+  done
+  [ -n "$names" ] || die "The downloaded pack has no skills in it. Nothing was changed."
+  install_skills "$tmp/pack" "$version" "$names"
   echo "Done: full pack $version${installed:+ (was $installed)}. Restart Claude Code (or /reload) to pick up changes."
 }
 
@@ -243,14 +270,12 @@ free_update() {
   echo "Updating free Staff Engineer skills from $FREE_REPO …"
   tmp="$(mktemp -d)"
   git clone --depth 1 "$FREE_REPO" "$tmp/se" >/dev/null 2>&1 || { echo "clone failed (is the repo public yet?)" >&2; exit 1; }
-  lock
-  # From here on the install is no longer the full pack the version file names: without this, a
-  # later licensed run would say "Already up to date" and never put the full pack back.
-  rm -f "$VERSION_FILE"
+  local src="$tmp/se/$PLUGIN_SKILLS" s
   for s in $FREE_ITEMS; do
-    src="$tmp/se/$PLUGIN_SKILLS/$s"
-    [ -d "$src" ] && { rm -rf "${SKILLS_DIR:?}/${s:?}"; cp -R "$src" "$SKILLS_DIR/$s"; echo "  ✓ $s"; }
+    [ -d "$src/$s" ] || die "The free pack is missing $s. Nothing was changed."
+    [ "$s" = lib ] || [ -f "$src/$s/SKILL.md" ] || die "The free pack is missing $s/SKILL.md. Nothing was changed."
   done
+  install_skills "$src" "" "$FREE_ITEMS"
   echo "Done — restart Claude Code (or /reload) to pick up changes. (Marketplace users: /plugin update.)"
 }
 
@@ -266,7 +291,11 @@ main() {
   done
   trap cleanup EXIT
   trap 'exit 130' INT TERM HUP
-  [ ! -d "$SKILLS_DIR" ] || recover
+  if [ -d "$SKILLS_DIR" ]; then
+    lock
+    recover
+    unlock
+  fi
 
   key="$(printf '%s' "${SQUID_LICENSE_KEY:-}" | tr -d '[:space:]')"
   if [ -z "$key" ]; then

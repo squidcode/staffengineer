@@ -1,6 +1,6 @@
 {
   "name": "staff-engineer",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "Free macOS + DigitalOcean skills: squidapp, squidops, squidhelp, squidup, and squidupgrade. With a license key, squidup and squidupgrade download the paid pack from https://staffengineer.dev/api/pack. Without one, squidup only refreshes these free skills from this repo.",
   "author": {
     "name": "Tamas Kalman",

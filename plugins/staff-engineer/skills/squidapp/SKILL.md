@@ -16,7 +16,7 @@ mkdir -p ~/dev/squidcode/myapp && cd ~/dev/squidcode/myapp
 
 ⚠️ It writes into the current directory (including `CLAUDE.md`, `README.md`, `package.json`). **Never run it in a non-empty folder or an umbrella dir of projects** — it would bury existing files. The script refuses to run unless `$PWD` is empty (a `.git`/`.envrc` is tolerated), but always `mkdir && cd` into a new dir first.
 
-`app-name` defaults to the current folder name; it's the Postgres DB name + `.local` domain base (kebab-case). Pass it as `$1` to override. Optional `doppler-project` (`$2`) overrides the Doppler project name (reused as-is if it exists).
+`app-name` defaults to the current folder name; it's the Postgres DB name + `.local` domain base (kebab-case). Pass it as `$1` to override. Optional `doppler-project` (`$2`) overrides the Doppler project name. Reusing a project preserves its existing dev secrets and fills in missing defaults.
 
 ### Preflight (runs first)
 

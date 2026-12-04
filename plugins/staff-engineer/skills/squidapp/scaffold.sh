@@ -37,11 +37,13 @@ while [ $# -gt 0 ]; do case "$1" in
 esac; done
 set -- ${ARGS[@]+"${ARGS[@]}"}
 case "$SECRETS" in doppler|infisical) ;; *) echo "--secrets must be doppler or infisical (got '$SECRETS')." >&2; exit 2 ;; esac
+export SQUID_SECRETS="$SECRETS"
 APP="${1:-$(basename "$PWD")}"
 DIR="$(cd "$(dirname "$0")" && pwd -P)"   # -P resolves the install symlink so ../lib is reachable
 . "$DIR/../lib/squid.sh"
 . "$DIR/../lib/secrets.sh"
 . "$DIR/infisical-local.sh"
+. "$DIR/dev-secrets.sh"
 
 # --- every step is named; a failure says WHICH step, never just an exit code ------------
 STEP="preflight"; WROTE=""
@@ -170,6 +172,7 @@ squid_esm services/backend \
   || die "nest new (@nestjs/cli@$NEST_CLI_MAJOR) did not generate an ES-module backend (\"type\": \"module\") — adjust start.sh / newrelic.cjs handling in scaffold.sh."
 
 # --- root files from templates ---
+# shortcut: the Effect override fixes GHSA-7589-6fvf-x4pw until Prisma ships a patched dependency.
 step "root files from templates"
 sed -e "s/__APP_NAME__/$APP/g" -e "s/__HUSKY_MAJOR__/$HUSKY_MAJOR/g" -e "s/__PRETTIER_MAJOR__/$PRETTIER_MAJOR/g" \
   "$DIR/templates/package.json" > package.json
@@ -233,22 +236,16 @@ else
   sec_project_ensure "$DOPPLER_PROJECT"   # no-op if reusing
   sec_dir_setup "$DOPPLER_PROJECT" dev
 fi
-PW="$(openssl rand -hex 16)"
-sec_put_many "$DOPPLER_PROJECT" dev \
-  POSTGRES_PASSWORD="$PW" \
-  DATABASE_URL="postgresql://postgres:$PW@db:5432/$APP" \
-  CORS_ORIGINS="https://$APP.local"
+seed_dev_secrets "$DOPPLER_PROJECT" "$APP"
 [ "$SECRETS" = doppler ] || infisical_local_dev_token "$DOPPLER_PROJECT"
 
-# backend: Prisma + New Relic + pino
-step "npm install (workspaces)"
-npm install                                  # workspace install (also pulls husky/prettier)
-step "backend: runtime dependencies (@prisma/client@$PRISMA_MAJOR, prisma@$PRISMA_MAJOR, dotenv@$DOTENV_MAJOR, newrelic@$NEWRELIC_MAJOR, nestjs-pino@$NESTJS_PINO_MAJOR)"
-# prisma (the CLI) and dotenv (imported by the prisma config file) are RUNTIME dependencies:
-# the production image runs `prisma migrate deploy` itself (migrate.sh, App Platform's
-# PRE_DEPLOY job), and `npm ci --omit=dev` would leave both out.
-npm i "@prisma/client@$PRISMA_MAJOR" "prisma@$PRISMA_MAJOR" "dotenv@$DOTENV_MAJOR" "newrelic@$NEWRELIC_MAJOR" \
-  "nestjs-pino@$NESTJS_PINO_MAJOR" "pino-http@$PINO_HTTP_MAJOR" -w services/backend
+# Resolve the whole workspace together so npm applies the Prisma dependency override.
+step "npm install (workspaces, Prisma, New Relic and pino)"
+# Prisma and dotenv are runtime dependencies: App Platform runs migrations in the production image.
+npm pkg set "dependencies.@prisma/client=^$PRISMA_MAJOR" "dependencies.prisma=^$PRISMA_MAJOR" \
+  "dependencies.dotenv=^$DOTENV_MAJOR" "dependencies.newrelic=^$NEWRELIC_MAJOR" \
+  "dependencies.nestjs-pino=^$NESTJS_PINO_MAJOR" "dependencies.pino-http=^$PINO_HTTP_MAJOR" -w services/backend
+npm install
 
 step "backend: prisma init (prisma@$PRISMA_MAJOR)"
 # `npx --no`: run the CLI installed above, never fetch whatever the registry calls latest.

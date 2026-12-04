@@ -27,7 +27,7 @@ The paid pack is 11 more skills (squidinfra, squidci, squidstage, squidfeature, 
 
 ## What squidup and squidupgrade fetch
 
-Only these two skills contact the network, and only when you run them. Installing this plugin does not.
+The updater and upgrader make the requests below when you run them. Scaffolding and toolchain checks also contact their package registries or configured providers when needed.
 
 The license key from the purchase email is the only credential they send. They do not send a GitHub token, a cloud token, or any other secret.
 
@@ -41,12 +41,12 @@ If that Keychain item cannot be read (the Keychain is locked and the session can
 
 `squidupgrade` is what saves a key. Pass it as `SQUID_LICENSE_KEY`. A positional argument still works, and it shows up in the process list, which is why the script tells you not to use one. When `security` works and the key has no spaces or control characters, the key is written to the Keychain through `security -i` (stdin, not an argument). Otherwise it is written to the mode-600 file above. `--forget` deletes the Keychain item and the file. When a key is already saved, `squidupgrade` runs `squidup` and does not ask again.
 
-**No license key.** `squidup` does not contact staffengineer.dev. It runs `git clone --depth 1` of `SQUID_FREE_REPO`, default `https://github.com/squidcode/staffengineer.git`. The clone command passes no token. It copies `plugins/staff-engineer/skills/` (`lib`, `squidops`, `squidapp`, `squidhelp`, `squidup`, `squidupgrade`) into `CLAUDE_SKILLS_DIR`, default `~/.claude/skills`, and deletes `.staff-engineer-version` there so a later licensed update will not skip the download. A marketplace install of the free plugin can also refresh with `/plugin update`.
+**No license key.** `squidup` does not contact staffengineer.dev. It runs `git clone --depth 1` of `SQUID_FREE_REPO`, default `https://github.com/squidcode/staffengineer.git`. The clone command passes no token. It stages `lib`, `squidops`, `squidapp`, `squidhelp`, `squidup`, and `squidupgrade`, then installs them together in `CLAUDE_SKILLS_DIR`, default `~/.claude/skills`. The update also removes the paid version marker so a later licensed update downloads the full pack again. A marketplace install of the free plugin can also refresh with `/plugin update`.
 
 **With a license key.** The key goes out only as an `Authorization: Bearer` header. The header is written to a temp file created with mode 0600 and passed to `curl` as `-H @file`, so the key is not in the URL and not in the process list. User-Agent is `squidup`. Accept is `application/json, application/zip`. The base URL is `SQUID_PACK_URL`, default `https://staffengineer.dev/api/pack` (a trailing slash is removed).
 
 1. `GET https://staffengineer.dev/api/pack/latest` (30 second timeout). The JSON must include `version` and `sha256` (64 hex digits). If `~/.claude/skills/.staff-engineer-version` is already that version, it stops, unless you passed `--force`.
-2. Otherwise `GET https://staffengineer.dev/api/pack/download?version=<version>` (300 second timeout). The body is a zip of skill directories. Its sha256 must match step 1, and the `VERSION` file inside the zip must equal `version`. Only then are those directories swapped into `~/.claude/skills`, all of them or none, and the version file is written.
+2. Otherwise `GET https://staffengineer.dev/api/pack/download?version=<version>` (300 second timeout). The body is a zip of skill directories. Its sha256 must match step 1, and the `VERSION` file inside the zip must equal `version`. Only then are those directories and the version marker installed together in `~/.claude/skills`. If an update is interrupted, the next run restores any unfinished install before checking for updates.
 
 A rejected key (HTTP 401 `missing_license` or HTTP 403 `invalid_license`) exits 3 and leaves the installed skills as they were. No response, or HTTP 503, exits 4 and leaves them unchanged. Any other failure leaves them unchanged.
 

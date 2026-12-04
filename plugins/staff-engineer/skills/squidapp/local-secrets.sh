@@ -12,6 +12,7 @@ DIR="$(cd "$(dirname "$0")" && pwd -P)"
 . "$DIR/../lib/squid.sh"
 . "$DIR/../lib/secrets.sh"
 . "$DIR/infisical-local.sh"
+. "$DIR/dev-secrets.sh"
 APP="${1:-$(squid_get app "$(basename "$PWD")")}"
 PROJECT="$(sec_project "$APP")"
 die() { echo "$1" >&2; exit 1; }
@@ -26,14 +27,6 @@ grep -qxF '.squid/local' .dockerignore 2>/dev/null || printf '.squid/local\n' >>
 [ -n "$(npm pkg get scripts.secrets 2>/dev/null | tr -d '{}"[:space:]')" ] || npm pkg set scripts.secrets="node .squid/secrets.mjs run --"
 infisical_local_up "$APP"
 sec_config_ensure "$PROJECT" dev
-have="$(sec_names "$PROJECT" dev)"
-if ! printf '%s\n' "$have" | grep -qx POSTGRES_PASSWORD; then
-  PW="$(openssl rand -hex 16)"
-  sec_put_many "$PROJECT" dev POSTGRES_PASSWORD="$PW" DATABASE_URL="postgresql://postgres:$PW@db:5432/$APP"
-  echo '{"event":"local_secrets_seeded","keys":"POSTGRES_PASSWORD DATABASE_URL"}'
-  docker volume ls -q 2>/dev/null | grep -qx "$(basename "$PWD")_pgdata" \
-    && echo "  ⚠ the app's Postgres volume already exists with another password: reset it (local data) with  docker compose down -v" >&2
-fi
-printf '%s\n' "$have" | grep -qx CORS_ORIGINS || sec_put "$PROJECT" dev CORS_ORIGINS "https://$APP.local"
+seed_dev_secrets "$PROJECT" "$APP"
 infisical_local_dev_token "$PROJECT"
 echo "Local Infisical ready: https://$APP-secrets.local (project $PROJECT-dev). Run: npm run secrets -- docker compose up"
