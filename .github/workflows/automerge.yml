@@ -41,11 +41,12 @@ jobs:
           $(gh api graphql -F o="$OWNER" -F r="$NAME" -F n="$n" -f query='
               query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ pullRequest(number:$n){
                 headRefOid isDraft isCrossRepository
-                reviews(last:100){ nodes{ state commit{oid} author{__typename login} } } } } }' --jq '
+                reviews(last:100){ nodes{ state commit{oid} author{__typename login} } }
+                latestOpinionatedReviews(first:100){ nodes{ state } } } } }' --jq '
               .data.repository.pullRequest | .headRefOid as $h
               | [ ((.isDraft | not) and (.isCrossRepository | not)
                   and (([.reviews.nodes[] | select(.author.__typename == "Bot" and .author.login == "codemouseai" and .commit.oid == $h)] | last | .state) == "APPROVED")
-                  and (([.reviews.nodes[] | select(.state == "CHANGES_REQUESTED")] | length) == 0)), $h ] | @tsv')
+                  and (([.latestOpinionatedReviews.nodes[] | select(.state == "CHANGES_REQUESTED")] | length) == 0)), $h ] | @tsv')
           EOT
             # GitHub computes mergeability lazily, so poll briefly while it reports UNKNOWN.
             mergeable=""
