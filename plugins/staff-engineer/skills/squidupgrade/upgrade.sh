@@ -43,6 +43,8 @@ The full squid pack adds:
   squidci      — GitHub Actions CI/CD (build amd64, push DOCR, deploy)
   squidstage   — staging environment + promote the staging image to production
   squidfeature — a preview app per pull request
+  squidrollback — one-step rollback to a build production already ran
+  squidoncall  — production incidents: evidence, rollback, root cause, fix, report
   squiddomain  — custom domain (Cloudflare DNS, certificate)
   squidsecrets — self-hosted secrets (Infisical), migrate from/to Doppler
   squidmon     — New Relic (APM, Browser, logs, dashboard, alerts)
