@@ -12,7 +12,7 @@ Updates your installed squid skills in place. It never prompts, so run it direct
 "${CLAUDE_SKILL_DIR}/update.sh" --force    # reinstall the full pack even if it is current
 ```
 
-- **No license saved** → refreshes the **free** skills (squidops, squidapp, squidhelp, squidup, squidupgrade) from `github.com/squidcode/staffengineer`.
+- **No license saved** → refreshes the **free** skills (squidops, squidapp, squidadopt, squidhelp, squidup, squidupgrade) from `github.com/squidcode/staffengineer`.
 - **License saved** (by `squidupgrade`, in the macOS Keychain or in `~/.config/staffengineer/license` where there is no Keychain) → asks `staffengineer.dev` for the latest **full** pack. If it is already installed, it says so and stops. If there is a newer one, it downloads the zip, checks its sha256, and only then replaces the skill directories: all of them, or none.
 - **A saved license that cannot be read** (the Keychain is locked, or the session may not ask for it) is an error, not "no license": the script stops and changes nothing, so a full install is never overwritten by the free skills. Unlock the Keychain, or set `SQUID_LICENSE_KEY` for the run.
 - **One update installs at a time.** A second run started meanwhile waits for the first (up to a minute), then installs. If a run was killed halfway, the next run first puts back the skills it had replaced and says so.

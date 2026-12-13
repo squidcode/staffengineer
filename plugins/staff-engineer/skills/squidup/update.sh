@@ -19,7 +19,7 @@ set -euo pipefail
 SKILLS_DIR="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
 FREE_REPO="${SQUID_FREE_REPO:-https://github.com/squidcode/staffengineer.git}"
 PLUGIN_SKILLS="plugins/staff-engineer/skills"
-FREE_ITEMS="lib squidops squidapp squidhelp squidup squidupgrade"   # lib is squidapp's ../lib helper
+FREE_ITEMS="lib squidops squidapp squidadopt squidhelp squidup squidupgrade"   # lib is squidapp's ../lib helper
 PACK_URL="${SQUID_PACK_URL:-https://staffengineer.dev/api/pack}"; PACK_URL="${PACK_URL%/}"
 HELP_URL="${SQUID_SHOP_URL:-https://staffengineer.dev/pricing}"
 VERSION_NAME=.staff-engineer-version

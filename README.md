@@ -4,7 +4,7 @@
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97706)](https://code.claude.com/docs/en/plugins)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
 
-**Free Claude Code skills that scaffold a production-shaped app on your Mac, and a one-time paid pack that ships it to DigitalOcean.**
+**Free Claude Code skills that assess an existing project or scaffold a production-shaped app on your Mac, and a one-time paid pack that ships it to DigitalOcean.**
 
 For developers on **macOS** (Claude Code, Docker through OrbStack, Doppler for secrets) who run production on **DigitalOcean** (App Platform, Container Registry, managed Postgres, Spaces).
 
@@ -22,6 +22,10 @@ $ curl -fsS https://orbit-api.local/health
 
 Open [the local frontend](https://orbit.local) to see the generated Next.js app.
 
+## New in 0.19.0
+
+Already have an app? Run `/squidadopt` in the repository for a free, read-only compatibility report and migration plan. Use `/squidapp` in an empty directory for a new project. The [full pack](https://staffengineer.dev/skills) now has 24 skills including all six free ones. [Changelog](https://staffengineer.dev/changelog).
+
 ## Install
 
 In Claude Code:
@@ -33,22 +37,30 @@ In Claude Code:
 
 Then talk to Claude. For example: *"scaffold a new app called orbit"* or *"check my devops toolchain"*.
 
-## Five free skills
+## Six free skills
 
 | Skill | What it does |
 |-------|--------------|
 | **squidapp** | Scaffold a local app: Next.js + NestJS/Prisma + Postgres, OrbStack magic domains, secrets in Doppler or a local Infisical (`--secrets infisical`), never a committed `.env`, CORS allow-list + HSTS in production, husky pre-commit, parallel PR CI. Multi-stage prod Dockerfiles (the backend image can run its own migrations). |
+| **squidadopt** | Inspect an existing repository locally, identify compatible skills and plan a migration. Requires Python 3.9+. |
 | **squidops** | Devops toolchain doctor: checks brew, git, gh, doctl, AWS CLI, gcloud, Doppler, New Relic CLI, Cloudflare wrangler and Resend are installed **and authenticated**; offers installs and explains how to log in. |
 | **squidhelp** | List your installed squid skills, or show one in detail (`squidhelp <name>`). |
 | **squidup** | Update the installed skills. With no license key it refreshes these free skills from this public repo. With a saved license key it downloads the paid pack (see below). |
 | **squidupgrade** | Buy and install the paid pack: opens the pricing page, saves your license key, then downloads the pack. |
 
-## Paid pack — 11 more skills, $99 once
+## Paid pack — 18 more skills, $99 once
 
-The free skills get the app running on your machine. The paid pack adds the ship-it lifecycle: **11 skills**, **$99 once** (every later skill included), **14-day money-back**.
+The free skills get the app running on your machine. The paid pack adds the ship-it lifecycle: **18 skills**, **$99 once** (every later skill included), **14-day money-back**.
 
 [Get the pack — $99](https://staffengineer.dev/pricing?utm_source=github&utm_medium=readme)
 
+- **squidrollback** — redeploy a previous production build without reverting the database
+- **squidoncall** — investigate incidents and recommend rollback or a fix
+- **squidbackup** — Prove a PostgreSQL backup restores
+- **squidauth** — Add Google sign-in and account sessions
+- **squidpay** — Accept payments with Stripe or Polar
+- **squidlaunch** — Check an app before going live
+- **squidseo** — Make public pages easy to find and share
 - **squidinfra** — DigitalOcean infra (container registry, App Platform, managed Postgres, migrations before every deploy)
 - **squidci** — GitHub Actions CI/CD (checks + migrations → build amd64 → push DOCR → deploy → health check)
 - **squidstage** — a staging environment fed by a `staging` branch, and a promote that ships the exact staging image to production
@@ -79,7 +91,7 @@ If that Keychain item cannot be read (the Keychain is locked and the session can
 
 `squidupgrade` is what saves a key. Pass it as `SQUID_LICENSE_KEY`. A positional argument still works, and it shows up in the process list, which is why the script tells you not to use one. When `security` works and the key has no spaces or control characters, the key is written to the Keychain through `security -i` (stdin, not an argument). Otherwise it is written to the mode-600 file above. `--forget` deletes the Keychain item and the file. When a key is already saved, `squidupgrade` runs `squidup` and does not ask again.
 
-**No license key.** `squidup` does not contact staffengineer.dev. It runs `git clone --depth 1` of `SQUID_FREE_REPO`, default `https://github.com/squidcode/staffengineer.git`. The clone command passes no token. It stages `lib`, `squidops`, `squidapp`, `squidhelp`, `squidup`, and `squidupgrade`, then installs them together in `CLAUDE_SKILLS_DIR`, default `~/.claude/skills`. The update also removes the paid version marker so a later licensed update downloads the full pack again. A marketplace install of the free plugin can also refresh with `/plugin update`.
+**No license key.** `squidup` does not contact staffengineer.dev. It runs `git clone --depth 1` of `SQUID_FREE_REPO`, default `https://github.com/squidcode/staffengineer.git`. The clone command passes no token. It stages `lib`, `squidops`, `squidapp`, `squidadopt`, `squidhelp`, `squidup`, and `squidupgrade`, then installs them together in `CLAUDE_SKILLS_DIR`, default `~/.claude/skills`. The update also removes the paid version marker so a later licensed update downloads the full pack again. A marketplace install of the free plugin can also refresh with `/plugin update`.
 
 **With a license key.** The key goes out only as an `Authorization: Bearer` header. The header is written to a temp file created with mode 0600 and passed to `curl` as `-H @file`, so the key is not in the URL and not in the process list. User-Agent is `squidup`. Accept is `application/json, application/zip`. The base URL is `SQUID_PACK_URL`, default `https://staffengineer.dev/api/pack` (a trailing slash is removed).
 

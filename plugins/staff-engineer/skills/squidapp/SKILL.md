@@ -5,7 +5,7 @@ description: Scaffold a new squidcode app locally — Next.js (TS) frontend + Ne
 
 # squidapp
 
-Run the bundled script **from inside an empty, freshly-created folder** — it scaffolds in place into `$PWD`. It is the deterministic source of truth; don't hand-recreate the boilerplate.
+For an existing repository, use squidadopt first. Run the bundled script **from inside an empty, freshly-created folder** — it scaffolds in place into `$PWD`. It is the deterministic source of truth; don't hand-recreate the boilerplate.
 
 ```bash
 mkdir -p ~/dev/squidcode/myapp && cd ~/dev/squidcode/myapp

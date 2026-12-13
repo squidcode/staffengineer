@@ -39,6 +39,11 @@ main() {
 
     cat <<EOF
 The full squid pack adds:
+  squidbackup  — Prove a PostgreSQL backup restores
+  squidauth    — Add Google sign-in and account sessions
+  squidpay     — Accept payments with Stripe or Polar
+  squidlaunch  — Check an app before going live
+  squidseo     — Make public pages easy to find and share
   squidinfra   — DigitalOcean infra (registry, App Platform, managed Postgres)
   squidci      — GitHub Actions CI/CD (build amd64, push DOCR, deploy)
   squidstage   — staging environment + promote the staging image to production
