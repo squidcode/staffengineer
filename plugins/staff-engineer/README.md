@@ -4,6 +4,10 @@ Free [Claude Code](https://code.claude.com) skills for a Mac that ships apps to 
 
 It is built for **macOS** (Claude Code, Docker through OrbStack, Doppler) and **DigitalOcean** production (App Platform, Container Registry, managed Postgres, Spaces). The site, the skill list, and the $99 checkout are at [staffengineer.dev](https://staffengineer.dev/?utm_source=github&utm_medium=readme).
 
+## Release 0.19.2
+
+The six-skill Claude directory candidate now includes the Staff Engineer icon and direct links to [help](https://github.com/squidcode/staffengineer/issues), [setup instructions](https://github.com/squidcode/staffengineer#directory-companion-tools), [privacy](https://staffengineer.dev/privacy) and [terms](https://staffengineer.dev/terms). Keep license keys and other secrets out of public issues.
+
 ## Release 0.19.1
 
 The GitHub plugin keeps its six executable workflows. The [directory candidate](https://github.com/squidcode/staffengineer#directory-companion-tools) guides setup and private activation in a separate terminal. This release also rejects unexpected license destinations and redirects when accessing Infisical.

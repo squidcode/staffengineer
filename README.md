@@ -22,6 +22,10 @@ $ curl -fsS https://orbit-api.local/health
 
 Open [the local frontend](https://orbit.local) to see the generated Next.js app.
 
+## Release 0.19.2
+
+The six-skill Claude directory candidate now includes the Staff Engineer icon and direct links to [help](https://github.com/squidcode/staffengineer/issues), [setup instructions](https://github.com/squidcode/staffengineer#directory-companion-tools), [privacy](https://staffengineer.dev/privacy) and [terms](https://staffengineer.dev/terms). Keep license keys and other secrets out of public issues.
+
 ## Release 0.19.1
 
 The GitHub plugin keeps its six executable workflows. The [directory candidate](https://github.com/squidcode/staffengineer#directory-companion-tools) guides setup and private activation in a separate terminal. This release also rejects unexpected license destinations and redirects when accessing Infisical.
