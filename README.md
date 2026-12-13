@@ -22,6 +22,10 @@ $ curl -fsS https://orbit-api.local/health
 
 Open [the local frontend](https://orbit.local) to see the generated Next.js app.
 
+## Release 0.19.1
+
+The GitHub plugin keeps its six executable workflows. The [directory candidate](https://github.com/squidcode/staffengineer#directory-companion-tools) guides setup and private activation in a separate terminal. This release also rejects unexpected license destinations and redirects when accessing Infisical.
+
 ## New in 0.19.0
 
 Already have an app? Run `/squidadopt` in the repository for a free, read-only compatibility report and migration plan. Use `/squidapp` in an empty directory for a new project. The [full pack](https://staffengineer.dev/skills) now has 24 skills including all six free ones. [Changelog](https://staffengineer.dev/changelog).
@@ -47,6 +51,36 @@ Then talk to Claude. For example: *"scaffold a new app called orbit"* or *"check
 | **squidhelp** | List your installed squid skills, or show one in detail (`squidhelp <name>`). |
 | **squidup** | Update the installed skills. With no license key it refreshes these free skills from this public repo. With a saved license key it downloads the paid pack (see below). |
 | **squidupgrade** | Buy and install the paid pack: opens the pricing page, saves your license key, then downloads the pack. |
+
+## Directory companion tools
+
+The [Claude directory build](directory/staff-engineer/README.md) is a submission candidate. It contains the same six workflows as written instructions. Claude handles its updates and helps review your results. The GitHub marketplace plugin includes the executable tools and remains the automatic setup option. Install one edition at a time.
+
+For a separate terminal workflow, [download the tagged source](https://github.com/squidcode/staffengineer/releases) and inspect it first. Open Terminal at the extracted repository root. Keep this terminal open for the steps below.
+
+```bash
+tools="$PWD/plugins/staff-engineer/skills"
+```
+
+### New app
+
+On macOS, start OrbStack and check the prerequisites with squidops. Pick an unused directory and a lowercase app name. This example installs dependencies and creates a local Infisical instance. For Doppler, use `--secrets doppler` with a signed-in account.
+
+```bash
+mkdir "$HOME/orbit" && cd "$HOME/orbit" && "$tools/squidapp/scaffold.sh" orbit --secrets infisical
+```
+
+Follow the startup instructions printed on success. Check that the [local app](https://orbit.local) loads and the [API health response](https://orbit-api.local/health) reports ok. Substitute your own app name for orbit. Never retry in a partially generated workspace.
+
+### Activation and updates
+
+License holders can use the separate terminal prompt. Enter the key only at the hidden prompt. Keep it out of chat and shell history.
+
+```bash
+SQUID_NO_OPEN=1 "$tools/squidupgrade/upgrade.sh"
+```
+
+The tool saves your license locally and downloads the full pack from Staff Engineer. After a successful install, restart Claude Code, confirm the full pack appears in squidhelp, and disable the duplicate free plugin. To update that separate installation, run `"$tools/squidup/update.sh"` in the same terminal. For the directory edition alone, check Claude’s plugin manager instead.
 
 ## Paid pack — 18 more skills, $99 once
 
@@ -102,7 +136,7 @@ A rejected key (HTTP 401 `missing_license` or HTTP 403 `invalid_license`) exits 
 
 `squidupgrade` with no key saved does not download. It prints what the paid pack adds and opens `SQUID_SHOP_URL` (default [https://staffengineer.dev/pricing](https://staffengineer.dev/pricing?utm_source=github&utm_medium=readme)) with `open` or `xdg-open`, unless `SQUID_NO_OPEN=1`. On a terminal it can read a key without echoing it, then save and install. Without a terminal it exits without installing.
 
-`SQUID_FREE_REPO`, `SQUID_PACK_URL`, and `SQUID_SHOP_URL` are overrides on the machine running the script. Nothing remote chooses those URLs.
+`SQUID_FREE_REPO`, `SQUID_PACK_URL`, and `SQUID_SHOP_URL` are overrides on the machine running the script. The license endpoint accepts only the Staff Engineer pack service or an explicit loopback test server at 127.0.0.1 with the same API path. Do not set overrides in an untrusted workspace.
 
 When the free skills came from this marketplace, the paid zip is installed in `~/.claude/skills` beside the plugin. Remove the `staff-engineer` plugin afterwards (`/plugin`) so the free skills are not listed twice.
 

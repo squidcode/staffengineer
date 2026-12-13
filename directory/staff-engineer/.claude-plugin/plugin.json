@@ -1,0 +1,25 @@
+{
+  "name": "staff-engineer",
+  "version": "0.19.1",
+  "description": "Review an existing project, check your Mac toolchain and guide a new Next.js, NestJS and PostgreSQL app through setup. Six skills with user-controlled installation and activation.",
+  "author": {
+    "name": "Tamas Kalman",
+    "email": "support@staffengineer.dev"
+  },
+  "homepage": "https://staffengineer.dev",
+  "repository": "https://github.com/squidcode/staffengineer",
+  "license": "MIT",
+  "keywords": [
+    "scaffolding",
+    "devops",
+    "nextjs",
+    "nestjs",
+    "prisma",
+    "docker",
+    "doppler",
+    "claude-code",
+    "skills",
+    "macos",
+    "digitalocean"
+  ]
+}

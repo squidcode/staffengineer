@@ -170,7 +170,7 @@ json_field() { { sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p
 # The key travels in a header read from a private file, so it never shows in the process list.
 http_get() {
   local code
-  code="$(curl -sS --max-time "$3" -A squidup -o "$2" -w '%{http_code}' \
+  code="$(curl -q --globoff -sS --max-time "$3" -A squidup -o "$2" -w '%{http_code}' \
     -H @"$tmp/auth" -H 'Accept: application/json, application/zip' "$1" 2>/dev/null || true)"
   printf '%s' "${code:-000}"
 }
@@ -220,6 +220,10 @@ install_skills() {
 
 paid_update() {
   local key="$1" force="$2" code version sha installed got d n names=""
+  # No arbitrary license recipients. The local distribution tests use an isolated loopback server.
+  if [[ "$PACK_URL" != https://staffengineer.dev/api/pack && ! "$PACK_URL" =~ ^http://127\.0\.0\.1:[0-9]{1,5}/api/pack$ ]]; then
+    die "Unsupported pack endpoint. No license was sent."
+  fi
   command -v curl >/dev/null 2>&1 || die "curl is needed to download the full pack."
   command -v unzip >/dev/null 2>&1 || die "unzip is needed to install the full pack."
   tmp="$(mktemp -d)"

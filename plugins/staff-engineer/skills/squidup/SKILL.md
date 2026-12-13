@@ -5,6 +5,8 @@ description: Update the installed squidcode ("squid") skills to the latest versi
 
 # squidup
 
+Only use the official Staff Engineer pack endpoint. Loopback overrides are for isolated test fixtures. For the separate Claude directory edition, use Claude’s native plugin controls.
+
 Updates your installed squid skills in place. It never prompts, so run it directly:
 
 ```bash

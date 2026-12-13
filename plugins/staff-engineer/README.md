@@ -4,6 +4,10 @@ Free [Claude Code](https://code.claude.com) skills for a Mac that ships apps to 
 
 It is built for **macOS** (Claude Code, Docker through OrbStack, Doppler) and **DigitalOcean** production (App Platform, Container Registry, managed Postgres, Spaces). The site, the skill list, and the $99 checkout are at [staffengineer.dev](https://staffengineer.dev/?utm_source=github&utm_medium=readme).
 
+## Release 0.19.1
+
+The GitHub plugin keeps its six executable workflows. The [directory candidate](https://github.com/squidcode/staffengineer#directory-companion-tools) guides setup and private activation in a separate terminal. This release also rejects unexpected license destinations and redirects when accessing Infisical.
+
 ## New in 0.19.0
 
 Already have an app? Run `/squidadopt` in the repository for a free, read-only compatibility report and migration plan. Use `/squidapp` in an empty directory for a new project. The [full pack](https://staffengineer.dev/skills) now has 24 skills including all six free ones. [Changelog](https://staffengineer.dev/changelog).
@@ -57,7 +61,7 @@ A rejected key (HTTP 401 `missing_license` or HTTP 403 `invalid_license`) exits 
 
 `squidupgrade` with no key saved does not download. It prints what the paid pack adds and opens `SQUID_SHOP_URL` (default [https://staffengineer.dev/pricing](https://staffengineer.dev/pricing?utm_source=github&utm_medium=readme)) with `open` or `xdg-open`, unless `SQUID_NO_OPEN=1`. On a terminal it can read a key without echoing it, then save and install. Without a terminal it exits without installing.
 
-`SQUID_FREE_REPO`, `SQUID_PACK_URL`, and `SQUID_SHOP_URL` are overrides on the machine running the script. Nothing remote chooses those URLs.
+`SQUID_FREE_REPO`, `SQUID_PACK_URL`, and `SQUID_SHOP_URL` are overrides on the machine running the script. The license endpoint accepts only the Staff Engineer pack service or an explicit loopback test server at 127.0.0.1 with the same API path. Do not set overrides in an untrusted workspace.
 
 When the free skills came from this marketplace, the paid zip is installed in `~/.claude/skills` beside the plugin. Remove the `staff-engineer` plugin afterwards (`/plugin`) so the free skills are not listed twice.
 

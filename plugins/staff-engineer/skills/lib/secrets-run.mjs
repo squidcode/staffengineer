@@ -49,23 +49,29 @@ function resolve(api) {
   if (api === "local") {
     const port = () => spawnSync("docker", ["compose", "port", "secrets", "8080"], { encoding: "utf8" }).stdout?.trim().split("\n").pop() || "";
     let hp = port();
-    if (!hp.startsWith("127.0.0.1:")) {
+    if (!/^127\.0\.0\.1:[0-9]{1,5}$/.test(hp)) {
       process.stderr.write(JSON.stringify({ event: "secrets_local_start", detail: "docker compose up -d --wait secrets" }) + "\n");
       spawnSync("docker", ["compose", "up", "-d", "--wait", "secrets"], { stdio: ["ignore", "ignore", "inherit"] });
       hp = port();
     }
-    if (!hp.startsWith("127.0.0.1:")) die("the local Infisical (compose service secrets) is not running on 127.0.0.1: run from the app root");
+    if (!/^127\.0\.0\.1:[0-9]{1,5}$/.test(hp)) die("the local Infisical (compose service secrets) is not running on 127.0.0.1: run from the app root");
     return `http://${hp}`;
   }
-  const u = new URL(api);
-  if (u.protocol !== "https:" && !["127.0.0.1", "localhost", "[::1]"].includes(u.hostname)) die(`refusing to send the credential to ${u.origin}: https, or http to a loopback address only`);
-  return api.replace(/\/+$/, "");
+  // The issuer embedded in the credential is the only approved origin.
+  if (!/^https?:\/\/(?:[a-zA-Z0-9.-]+|\[::1\])(?::[0-9]{1,5})?\/?$/.test(api))
+    die("Expected an Infisical origin without user info, path, query or fragment");
+  let u;
+  try { u = new URL(api); } catch { die("Invalid Infisical origin"); }
+  if (u.protocol !== "https:" && !["127.0.0.1", "localhost", "[::1]"].includes(u.hostname))
+    die("Infisical requires HTTPS outside loopback");
+  return u.origin;
 }
 
 async function call(url, init) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const r = await fetch(url, { ...init, signal: AbortSignal.timeout(20000) });
+      const r = await fetch(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(20000) });
+      if (r.status >= 300 && r.status < 400) die("Infisical redirects are not accepted");
       const body = await r.json().catch(() => ({}));
       if (!r.ok) die(`${init?.method || "GET"} ${new URL(url).pathname} → HTTP ${r.status}: ${body.message || ""}`);
       return body;

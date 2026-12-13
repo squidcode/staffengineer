@@ -1,24 +1,23 @@
 ---
 name: squidupgrade
-description: Upgrade from the free Staff Engineer skills to the full paid squidcode pack (squidinfra, squidci, squidstage, squidfeature, squiddomain, squidsecrets, squidmon, squidpush, squidflow, squidmail, squidstore, squidrollback, squidoncall, squidbackup, squidauth, squidpay, squidseo, squidlaunch). Shows where to buy it, saves the license key (macOS Keychain, or a private file where there is no Keychain) and installs the full set; if already licensed, upgrades to the latest. Use when the user says "squidupgrade", "buy the full pack", "unlock the paid skills", "upgrade squid", gives you a Staff Engineer license key, or asks for deploy/infra/monitoring/CI skills they don't have yet.
+description: Upgrade from the free Staff Engineer skills to the full paid squidcode pack (squidinfra, squidci, squidstage, squidfeature, squiddomain, squidsecrets, squidmon, squidpush, squidflow, squidmail, squidstore, squidrollback, squidoncall, squidbackup, squidauth, squidpay, squidseo, squidlaunch). Shows where to buy it, saves the license key (macOS Keychain, or a private file where there is no Keychain) and installs the full set; if already licensed, upgrades to the latest. Use when the user says "squidupgrade", "buy the full pack", "unlock the paid skills", "upgrade squid", or asks for deploy/infra/monitoring/CI skills they don't have yet.
 ---
 
 # squidupgrade
 
-Move from the free tier to the full paid pack. The script takes the license key from the environment (`SQUID_LICENSE_KEY`) and only asks for it on a terminal, so you can run every step yourself.
+Use this executable only for the GitHub or standalone installation. The directory edition has its own instructions. Keep the key out of chat, saved command history and process arguments. Never ask a user to send a key in a message. If a key appears in chat do not echo it or re-use it.
+
+1. For an existing saved license, run the updater through the bundled upgrade tool. Without a saved key it explains the pack and opens the pricing page. For help only use the help flag.
+2. For first activation, provide the absolute path of the bundled upgrade tool for the owner to run in their own terminal. It accepts a hidden prompt there. The owner can also supply SQUID_LICENSE_KEY privately in their own environment. The script saves the key to macOS Keychain or a private file and installs the full pack.
+3. Restart Claude Code and verify the full pack with squidhelp.
 
 ```bash
-"${CLAUDE_SKILL_DIR}/upgrade.sh"                    # no key yet, or already licensed
-SQUID_LICENSE_KEY='<license-key>' "${CLAUDE_SKILL_DIR}/upgrade.sh"   # save the key, install the full pack
-"${CLAUDE_SKILL_DIR}/upgrade.sh" --forget           # remove the saved key
+"${CLAUDE_SKILL_DIR}/upgrade.sh" --help
+"${CLAUDE_SKILL_DIR}/upgrade.sh"
+"${CLAUDE_SKILL_DIR}/upgrade.sh" --forget
 ```
 
-1. **Run it with no arguments.** If a license is already saved, it upgrades to the latest full pack (same as a paid `squidup`) and you are done. Otherwise it prints what the pack adds and opens https://staffengineer.dev/pricing in the user's browser.
-2. **Ask the user for the license key.** It is in their purchase email. The pack is a one-time purchase.
-3. **Run it again with the key** in `SQUID_LICENSE_KEY`, not as an argument: arguments show up in the process list. It saves the key (macOS Keychain, or `~/.config/staffengineer/license` with mode 600 where there is no Keychain), then downloads, verifies and installs the full pack.
-4. Tell the user to restart Claude Code (or `/reload`).
-
-Don't repeat the key back to the user and don't write it anywhere yourself: the script stores it.
+Use the last command only when asked to remove the saved key.
 
 If it fails, nothing is installed and the message says why:
 

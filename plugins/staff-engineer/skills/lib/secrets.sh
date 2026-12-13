@@ -74,29 +74,32 @@ _inf_api() {
   if [ "$1" = local ]; then
     hp="$(docker compose port secrets 8080 2>/dev/null | tail -1)"
     [ -n "$hp" ] || { docker compose up -d --wait secrets >/dev/null 2>&1 && hp="$(docker compose port secrets 8080 2>/dev/null | tail -1)"; }
-    case "$hp" in 127.0.0.1:*) printf 'http://%s\n' "$hp" ;; *) echo "The local Infisical (compose service secrets) has no 127.0.0.1 port: run from the app root, docker compose up -d secrets." >&2; return 1 ;; esac
-  else printf '%s\n' "${1%/}"; fi
+    if [[ "$hp" =~ ^127\.0\.0\.1:[0-9]{1,5}$ ]]; then printf 'http://%s\n' "$hp"; else echo "The local Infisical (compose service secrets) has no 127.0.0.1 port: run from the app root, docker compose up -d secrets." >&2; return 1; fi
+  else
+    _inf_safe "$1" && [[ "${1%/}" != *://*/* ]] || return 1
+    printf '%s\n' "${1%/}"
+  fi
 }
 # _inf_safe <url> — credentials only go over https, or plain http to a loopback address
 _inf_safe() {
-  case "$1" in
-    https://*|http://127.0.0.1:*|http://127.0.0.1/*|http://localhost:*|http://localhost/*|"http://[::1]:"*) return 0 ;;
-    *) echo "Refusing to send Infisical credentials to $1: https, or http to a loopback address only." >&2; return 1 ;;
-  esac
+  if [[ "$1" =~ ^https://([a-zA-Z0-9.-]+|\[::1\])(:[0-9]{1,5})?(/|$) ||
+        "$1" =~ ^http://(127\.0\.0\.1|localhost|\[::1\])(:[0-9]{1,5})?(/|$) ]]; then return 0; fi
+  echo "Infisical requires HTTPS or a loopback HTTP address without user info." >&2
+  return 1
 }
 
-# _inf_http <method> <url> <access-token|-> [body on stdin when 5th arg is "body"] → body; rc 1 on HTTP >= 400
+# _inf_http <method> <url> <access-token|-> [body on stdin when 5th arg is "body"] → body; rc 1 outside HTTP 2xx
 _inf_http() {
   local m="$1" url="$2" at="$3" out code
   _inf_safe "$url" || return 1
   if [ "${4:-}" = body ]; then
-    if [ "$at" = - ]; then out="$(curl -sS -X "$m" "$url" -H 'Content-Type: application/json' --data-binary @- -w '\n%{http_code}')" || return 1
-    else out="$(curl -sS -X "$m" "$url" -H @<(printf 'Authorization: Bearer %s\n' "$at") -H 'Content-Type: application/json' --data-binary @- -w '\n%{http_code}')" || return 1; fi
+    if [ "$at" = - ]; then out="$(curl -q --globoff -sS -X "$m" "$url" -H 'Content-Type: application/json' --data-binary @- -w '\n%{http_code}')" || return 1
+    else out="$(curl -q --globoff -sS -X "$m" "$url" -H @<(printf 'Authorization: Bearer %s\n' "$at") -H 'Content-Type: application/json' --data-binary @- -w '\n%{http_code}')" || return 1; fi
   else
-    out="$(curl -sS -X "$m" "$url" -H @<(printf 'Authorization: Bearer %s\n' "$at") -w '\n%{http_code}')" || return 1
+    out="$(curl -q --globoff -sS -X "$m" "$url" -H @<(printf 'Authorization: Bearer %s\n' "$at") -w '\n%{http_code}')" || return 1
   fi
   code="${out##*$'\n'}"; printf '%s\n' "${out%$'\n'*}"
-  [ "$code" -lt 400 ] 2>/dev/null
+  [ "$code" -ge 200 ] && [ "$code" -lt 300 ] 2>/dev/null
 }
 
 # _inf_login <config> → sets _INF_API and _INF_AT (an access token) for that config's instance
