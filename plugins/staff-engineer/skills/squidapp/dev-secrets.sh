@@ -13,7 +13,10 @@ seed_dev_secrets() {
     if grep -qx POSTGRES_PASSWORD <<<"$names"; then
       password="$(sec_get "$project" dev POSTGRES_PASSWORD)" || return 1
     else
-      if docker volume ls -q 2>/dev/null | grep -qx "${COMPOSE_PROJECT_NAME:-$(basename "$PWD")}_pgdata"; then
+      local project_name
+      project_name="$(basename "$PWD")"
+      if grep -qxF "name: $app" docker-compose.yml 2>/dev/null; then project_name="$app"; fi
+      if docker volume ls -q 2>/dev/null | grep -qx "${COMPOSE_PROJECT_NAME:-$project_name}_pgdata"; then
         echo "The existing Postgres volume keeps its original password. Restore that password in $project/dev before seeding the defaults." >&2
         return 1
       fi

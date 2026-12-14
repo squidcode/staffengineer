@@ -3,6 +3,7 @@
   "private": true,
   "workspaces": ["services/*"],
   "scripts": {
+    "local": "node .squid/local.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write \"services/**/*.{ts,tsx,js,jsx,json}\"",
     "format:check": "prettier --check \"services/**/*.{ts,tsx,js,jsx,json}\"",

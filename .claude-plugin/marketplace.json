@@ -1,12 +1,12 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "staffengineer",
-  "description": "Six free Claude Code skills for macOS apps you ship to DigitalOcean: squidadopt assesses existing projects, squidapp scaffolds the app, squidops checks the toolchain, squidhelp lists skills, squidup updates them, and squidupgrade installs the paid pack with a license key.",
+  "description": "Six free Claude Code skills for macOS, Linux and Windows (WSL2) projects you ship to DigitalOcean: squidadopt assesses existing projects, squidapp scaffolds the app, squidops checks the toolchain, squidhelp lists skills, squidup updates them, and squidupgrade installs the paid pack with a license key.",
   "owner": { "name": "Tamas Kalman", "email": "ktamas77@gmail.com" },
   "plugins": [
     {
       "name": "staff-engineer",
-      "description": "Free macOS + DigitalOcean skills: squidapp, squidadopt, squidops, squidhelp, squidup, and squidupgrade. With a license key, squidup and squidupgrade download the paid pack from https://staffengineer.dev/api/pack. Without one, squidup only refreshes these free skills from this repo.",
+      "description": "Free skills for macOS, Linux and Windows (WSL2) with DigitalOcean: squidapp, squidadopt, squidops, squidhelp, squidup, and squidupgrade. With a license key, squidup and squidupgrade download the paid pack from https://staffengineer.dev/api/pack. Without one, squidup only refreshes these free skills from this repo.",
       "source": "./plugins/staff-engineer",
       "author": { "name": "Tamas Kalman", "email": "ktamas77@gmail.com" },
       "category": "development",

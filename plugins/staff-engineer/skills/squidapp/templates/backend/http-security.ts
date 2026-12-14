@@ -20,7 +20,7 @@ export function corsOrigins(env: Env = process.env): string[] {
 export const HSTS_VALUE = 'max-age=31536000; includeSubDomains';
 
 // Hosts that never get HSTS: a browser would pin them to https for a year.
-const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\]|[^:]*\.local)(?::\d+)?$/i;
+const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\]|[^:]*\.local(?:host)?)(?::\d+)?$/i;
 
 /** The Strict-Transport-Security value for a request to `host`, or undefined for none:
  *  production only (NODE_ENV=production), and never for localhost or a *.local domain

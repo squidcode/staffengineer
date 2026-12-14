@@ -1,6 +1,6 @@
 ---
 name: squidapp
-description: Guide a new Staff Engineer app from an empty Mac folder to a verified Next.js frontend, NestJS API and Prisma database. Use for scaffolding a new project or checking a partial first run.
+description: Guide a new Staff Engineer app from an empty folder to a verified Next.js frontend, NestJS API and Prisma database. Use for scaffolding a new project or checking a partial first run.
 ---
 
 # Start a new app

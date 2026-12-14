@@ -1,0 +1,52 @@
+name: plugin
+on:
+  pull_request:
+  push:
+    branches: [main, stable]
+permissions:
+  contents: read
+jobs:
+  platform:
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, macos-26-intel, macos-26, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          plugin=plugins/staff-engineer
+          version=$(node -p "require('./$plugin/.claude-plugin/plugin.json').version")
+          test "$version" = "$(node -p "require('./directory/staff-engineer/.claude-plugin/plugin.json').version")"
+          for path in "$plugin" directory/staff-engineer; do
+            test "$(find "$path/skills" -name SKILL.md | wc -l | tr -d ' ')" = 6
+            for name in squidapp squidadopt squidops squidhelp squidup squidupgrade; do
+              test -s "$path/skills/$name/SKILL.md"
+            done
+          done
+          bash "$plugin/skills/squidhelp/help.sh" > "$RUNNER_TEMP/help"
+          grep -F "(Staff Engineer $version)" "$RUNNER_TEMP/help"
+          node --check "$plugin/skills/squidapp/templates/local.mjs"
+          root="$PWD"
+          mkdir "$RUNNER_TEMP/sample"
+          cd "$RUNNER_TEMP/sample"
+          echo '{"dependencies":{"next":"16"}}' > package.json
+          python -I -B "$root/$plugin/skills/squidadopt/adopt.py" | grep 'Migration plan'
+  verified:
+    if: always()
+    needs: platform
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.platform.result }}" = success

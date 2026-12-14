@@ -1,8 +1,16 @@
 # staff-engineer
 
-Free [Claude Code](https://code.claude.com) skills for a Mac that ships apps to DigitalOcean. This plugin assesses existing repositories, scaffolds a local Next.js + NestJS/Prisma + Postgres app, checks that the devops toolchain is installed and signed in, lists the squid skills you have, updates them, and — only when you give it a license key — downloads the paid pack from staffengineer.dev.
+Free [Claude Code](https://code.claude.com) skills to take an app live on DigitalOcean. This plugin assesses existing repositories, scaffolds a local Next.js + NestJS/Prisma + Postgres app, checks that the devops toolchain is installed and signed in, lists the squid skills you have, updates them, and — only when you give it a license key — downloads the paid pack from staffengineer.dev.
 
-It is built for **macOS** (Claude Code, Docker through OrbStack, Doppler) and **DigitalOcean** production (App Platform, Container Registry, managed Postgres, Spaces). The site, the skill list, and the $99 checkout are at [staffengineer.dev](https://staffengineer.dev/?utm_source=github&utm_medium=readme).
+It is built for **macOS, Linux and Windows through WSL2** and **DigitalOcean** production (App Platform, Container Registry, managed Postgres, Spaces). The site, the skill list, and the $99 checkout are at [staffengineer.dev](https://staffengineer.dev/?utm_source=github&utm_medium=readme).
+
+## Release 0.20.0
+
+Run your app on **macOS, Linux or Windows through WSL2**. Use Git, Node.js 24+, npm and Docker Compose with Linux containers. On Windows, run Claude Code and the tools inside your Ubuntu WSL2 distribution and keep the checkout in its Linux filesystem. Enable Docker Desktop integration for that distribution or run Docker Engine inside it.
+
+We recommend OrbStack on Mac for its built-in HTTPS addresses. With other local Docker engines use [Portless](https://portless.sh/) (`npm install -g portless@0.19.0`). Run `npm run local` in a new project to start the stack and see the addresses. Use `npm run local -- down` to stop it without deleting data. Use a unique app name for each project. Browser trust is a separate, one-time decision. See the [HTTPS guide](https://portless.sh/https) for your browser and Windows host.
+
+New pull request, staging and deployment workflows check the app on all three systems. Private repositories may use more GitHub Actions minutes. Updating skills leaves existing apps and workflows untouched.
 
 ## Release 0.19.2
 
@@ -29,9 +37,9 @@ In Claude Code:
 
 | Skill | What it does |
 |-------|--------------|
-| **squidapp** | Scaffold the local app: Next.js + NestJS/Prisma + Postgres, OrbStack domains, Doppler or local Infisical, no committed `.env`. |
+| **squidapp** | Scaffold the local app: Next.js + NestJS/Prisma + Postgres, Portless or OrbStack domains, Doppler or local Infisical, no committed `.env`. |
 | **squidadopt** | Inspect an existing repository locally, identify compatible skills and plan a migration. Requires Python 3.9+. |
-| **squidops** | Check brew, git, gh, doctl, AWS CLI, gcloud, Doppler, New Relic CLI, Cloudflare wrangler, and Resend are installed and authenticated. |
+| **squidops** | Check Docker Compose, local HTTPS, git, gh, doctl, AWS CLI, gcloud, Doppler, New Relic CLI, Cloudflare wrangler, and Resend are installed and authenticated. |
 | **squidhelp** | List installed squid skills, or show one (`squidhelp <name>`). |
 | **squidup** | Update. With no license key, refresh these free skills from this public repo. With a key, download the paid pack. |
 | **squidupgrade** | Save a license key and install the paid pack. With no key, open the pricing page and download nothing. |

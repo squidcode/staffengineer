@@ -175,9 +175,9 @@ _inf_json() {
 sec_require() {
   case "$(sec_provider)" in
     infisical)
-      for c in curl jq; do command -v "$c" >/dev/null || { echo "$c not found: brew install $c" >&2; exit 1; }; done ;;
+      for c in curl jq; do command -v "$c" >/dev/null || { echo "$c not found. Install it in this shell" >&2; exit 1; }; done ;;
     *)
-      command -v doppler >/dev/null || { echo "doppler not found: brew install dopplerhq/cli/doppler" >&2; exit 1; }
+      command -v doppler >/dev/null || { echo "doppler not found. Install it in this shell" >&2; exit 1; }
       doppler me >/dev/null 2>&1 || { echo "Doppler not logged in: doppler login" >&2; exit 1; } ;;
   esac
 }
@@ -353,6 +353,19 @@ sec_dir_setup() {
 
 # sec_run_hint → how a developer runs a command with dev secrets in this app
 sec_run_hint() { case "$(sec_provider)" in infisical) echo "npm run secrets --" ;; *) echo "doppler run --" ;; esac; }
+
+# Local Infisical works before a production instance exists. Never send its credentials to production.
+sec_addon_prod() {
+  [ "$(sec_provider)" = infisical ] || return 0
+  _inf_admin_cred prd >/dev/null 2>&1 && return 0
+  echo "Local setup only. Production was skipped because production Infisical credentials are unavailable. Run squidsecrets setup and retry before deploying." >&2
+  return 1
+}
+
+sec_local_hint() {
+  if [ -f .squid/local.mjs ]; then echo "npm run local (prints HTTPS addresses)"
+  else echo "$(sec_run_hint) docker compose up"; fi
+}
 
 # sec_runner_install — put the runner the app, its images and CI use at .squid/secrets.mjs
 sec_runner_install() {

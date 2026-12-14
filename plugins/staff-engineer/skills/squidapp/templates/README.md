@@ -1,12 +1,14 @@
 # __APP_NAME__
 
-Next.js (frontend) + NestJS/Prisma (backend) + Postgres, local dev via OrbStack + Doppler.
+Next.js (frontend) + NestJS/Prisma (backend) + Postgres, local dev via Docker Compose + Doppler.
 
 ## Run
 
 ```bash
-doppler run -- docker compose up
+npm run local
 ```
+
+Run inside WSL2 on Windows. The launcher uses Portless on Node 24+ or the active OrbStack engine on Mac. Open the printed HTTPS addresses. OrbStack and Portless can run side by side. OrbStack users can opt into Portless for a separate project with `SQUID_ROUTER=portless npm run local`. Use the same setting when stopping it. On Portless, the examples below end in `.localhost` instead of `.local`. See https://portless.sh/https for browser trust. Use `npm run local -- down` to stop or `npm run local -- prod` to build the production-style stack.
 
 - Frontend: https://__APP_NAME__.local
 - API: https://__APP_NAME__-api.local

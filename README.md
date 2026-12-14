@@ -4,9 +4,9 @@
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97706)](https://code.claude.com/docs/en/plugins)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
 
-**Free Claude Code skills that assess an existing project or scaffold a production-shaped app on your Mac, and a one-time paid pack that ships it to DigitalOcean.**
+**Free Claude Code skills that assess an existing project or scaffold a production-shaped app on your computer, and a one-time paid pack that ships it to DigitalOcean.**
 
-For developers on **macOS** (Claude Code, Docker through OrbStack, Doppler for secrets) who run production on **DigitalOcean** (App Platform, Container Registry, managed Postgres, Spaces).
+For developers using Claude Code on **macOS, Linux or Windows through WSL2** who run production on **DigitalOcean** (App Platform, Container Registry, managed Postgres, Spaces).
 
 The site, with the full skill list and the $99 checkout: [staffengineer.dev](https://staffengineer.dev/?utm_source=github&utm_medium=readme).
 
@@ -15,12 +15,20 @@ The site, with the full skill list and the $99 checkout: [staffengineer.dev](htt
 After installing the plugin, ask Claude Code to scaffold `orbit` in an empty directory using local Infisical. When the scaffold finishes, start the app and check the API from a second terminal.
 
 ```console
-$ npm run secrets -- docker compose up
-$ curl -fsS https://orbit-api.local/health
+$ npm run local
+$ curl -fsS https://orbit-api.localhost/health
 {"status":"ok"}
 ```
 
-Open [the local frontend](https://orbit.local) to see the generated Next.js app.
+Open the address printed by the launcher. These examples use Portless. With OrbStack the addresses end in `.local`.
+
+## Release 0.20.0
+
+Run your app on **macOS, Linux or Windows through WSL2**. Use Git, Node.js 24+, npm and Docker Compose with Linux containers. On Windows, run Claude Code and the tools inside your Ubuntu WSL2 distribution and keep the checkout in its Linux filesystem. Enable Docker Desktop integration for that distribution or run Docker Engine inside it.
+
+We recommend OrbStack on Mac for its built-in HTTPS addresses. With other local Docker engines use [Portless](https://portless.sh/) (`npm install -g portless@0.19.0`). Run `npm run local` in a new project to start the stack and see the addresses. Use `npm run local -- down` to stop it without deleting data. Use a unique app name for each project. Browser trust is a separate, one-time decision. See the [HTTPS guide](https://portless.sh/https) for your browser and Windows host.
+
+New pull request, staging and deployment workflows check the app on all three systems. Private repositories may use more GitHub Actions minutes. Updating skills leaves existing apps and workflows untouched.
 
 ## Release 0.19.2
 
@@ -49,9 +57,9 @@ Then talk to Claude. For example: *"scaffold a new app called orbit"* or *"check
 
 | Skill | What it does |
 |-------|--------------|
-| **squidapp** | Scaffold a local app: Next.js + NestJS/Prisma + Postgres, OrbStack magic domains, secrets in Doppler or a local Infisical (`--secrets infisical`), never a committed `.env`, CORS allow-list + HSTS in production, husky pre-commit, parallel PR CI. Multi-stage prod Dockerfiles (the backend image can run its own migrations). |
+| **squidapp** | Scaffold a local app: Next.js + NestJS/Prisma + Postgres, local HTTPS through Portless or OrbStack, secrets in Doppler or a local Infisical (`--secrets infisical`), never a committed `.env`, CORS allow-list + HSTS in production, husky pre-commit, parallel PR CI. Multi-stage prod Dockerfiles (the backend image can run its own migrations). |
 | **squidadopt** | Inspect an existing repository locally, identify compatible skills and plan a migration. Requires Python 3.9+. |
-| **squidops** | Devops toolchain doctor: checks brew, git, gh, doctl, AWS CLI, gcloud, Doppler, New Relic CLI, Cloudflare wrangler and Resend are installed **and authenticated**; offers installs and explains how to log in. |
+| **squidops** | Devops toolchain doctor: checks Docker Compose, local HTTPS, git, gh, doctl, AWS CLI, gcloud, Doppler, New Relic CLI, Cloudflare wrangler and Resend are installed **and authenticated**; offers installs and explains how to log in. |
 | **squidhelp** | List your installed squid skills, or show one in detail (`squidhelp <name>`). |
 | **squidup** | Update the installed skills. With no license key it refreshes these free skills from this public repo. With a saved license key it downloads the paid pack (see below). |
 | **squidupgrade** | Buy and install the paid pack: opens the pricing page, saves your license key, then downloads the pack. |
@@ -68,13 +76,13 @@ tools="$PWD/plugins/staff-engineer/skills"
 
 ### New app
 
-On macOS, start OrbStack and check the prerequisites with squidops. Pick an unused directory and a lowercase app name. This example installs dependencies and creates a local Infisical instance. For Doppler, use `--secrets doppler` with a signed-in account.
+Start Docker and check the prerequisites with squidops. Pick an unused directory and a lowercase app name. This example installs dependencies and creates a local Infisical instance. For Doppler, use `--secrets doppler` with a signed-in account.
 
 ```bash
 mkdir "$HOME/orbit" && cd "$HOME/orbit" && "$tools/squidapp/scaffold.sh" orbit --secrets infisical
 ```
 
-Follow the startup instructions printed on success. Check that the [local app](https://orbit.local) loads and the [API health response](https://orbit-api.local/health) reports ok. Substitute your own app name for orbit. Never retry in a partially generated workspace.
+Follow the startup instructions printed on success. Check that the frontend loads and the API health response reports ok at the printed addresses. Substitute your own app name for orbit. Never retry in a partially generated workspace.
 
 ### Activation and updates
 

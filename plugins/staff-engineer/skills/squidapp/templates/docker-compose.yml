@@ -1,14 +1,16 @@
-# Local dev. OrbStack magic domains → no host ports, no /etc/hosts, auto HTTPS.
-# Secrets (${...}) come from Doppler — run with: doppler run -- docker compose up
+# Local HTTPS via npm run local (OrbStack or Portless).
+# Secrets (${...}) come from Doppler — injected by npm run local
 # That only hands them to compose: a container receives just what its `environment:`
 # lists, so every new secret needs a `- NAME=${NAME:-}` line under the service using it.
 # Source is mounted for hot reload; node_modules are container-only (anon volumes)
-# so host (mac) and container (linux) native deps never clash.
+# so host and container (linux) native deps never clash.
+# Each service installs its own workspace and root tools without racing to rewrite the lockfile.
+name: __APP_NAME__
 services:
   frontend:
     image: node:22-alpine
     working_dir: /app
-    command: sh -c "npm install && npm run dev --workspace services/frontend"
+    command: sh -c "npm install --workspace services/frontend --include-workspace-root --no-save --no-audit && npm run dev --workspace services/frontend"
     environment:
       - NEXT_PUBLIC_API_URL=https://__APP_NAME__-api.local
     volumes:
@@ -24,7 +26,7 @@ services:
   backend:
     image: node:22-alpine
     working_dir: /app
-    command: sh -c "npm install && npm run start:dev --workspace services/backend"
+    command: sh -c "npm install --workspace services/backend --include-workspace-root --no-save --no-audit && npm run start:dev --workspace services/backend"
     environment:
       - DATABASE_URL=${DATABASE_URL}
       # Browser origins allowed to call the API (CORS), comma-separated: the frontend's.

@@ -76,19 +76,23 @@ if [ -n "$(find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .envrc ! -name .D
   exit 1
 fi
 
-# --- preflight: required tooling (Doppler, OrbStack) + optional (New Relic CLI) ---
+# --- preflight: required tooling (Docker Compose, local HTTPS, secrets) + optional (New Relic CLI) ---
 offer_install() {  # $1 name, $2 install cmd; returns nonzero if declined
+  command -v brew >/dev/null 2>&1 || return 1
   [ -t 0 ] || return 1   # no terminal (an agent's shell): a prompt would read empty — don't ask
   printf 'Install %s now? [y/N]: ' "$1" >&2
   read -r ans
   case "$ans" in y|Y) eval "$2" ;; *) return 1 ;; esac
 }
 
+[[ "$APP" =~ ^[a-z0-9][a-z0-9-]{0,39}[a-z0-9]$ ]] || die "Choose a unique app name with 2–41 lowercase letters, digits or internal hyphens."
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) die "Run the skills inside WSL2 with Docker Desktop Linux integration." ;; esac
+
 # Doppler — REQUIRED with --secrets doppler. Holds this app's secrets (no committed .env);
 # every run is `doppler run -- …`. Free account at https://dashboard.doppler.com.
 # Infisical needs no CLI and no account: curl + jq for the setup, node for `npm run secrets --`.
 if [ "$SECRETS" = infisical ]; then
-  for c in curl jq node openssl; do command -v "$c" >/dev/null 2>&1 || { echo "$c not found (needed for the local Infisical): brew install $c" >&2; exit 1; }; done
+  for c in curl jq node openssl; do command -v "$c" >/dev/null 2>&1 || { echo "$c not found (needed for the local Infisical). Install it in this shell" >&2; exit 1; }; done
 elif ! command -v doppler >/dev/null 2>&1; then
   echo "Doppler CLI not found — it stores secrets and injects them at runtime." >&2
   offer_install "Doppler" "brew install dopplerhq/cli/doppler" || \
@@ -99,19 +103,8 @@ if [ "$SECRETS" = doppler ] && ! doppler me >/dev/null 2>&1; then
   exit 1
 fi
 
-# OrbStack — REQUIRED. Provides the automatic *.local HTTPS domains (no host
-# ports, no /etc/hosts). It's a fast, lightweight Docker/Linux runtime for macOS:
-# far less CPU/RAM and quicker startup than Docker Desktop, with built-in local
-# domains + TLS — which this compose setup depends on.
-if [ "$(docker context show 2>/dev/null)" != "orbstack" ]; then
-  echo "OrbStack isn't your active Docker provider (this stack needs its *.local domains)." >&2
-  if command -v orb >/dev/null 2>&1 || [ -d /Applications/OrbStack.app ]; then
-    echo "OrbStack is installed — start it ('open -a OrbStack'), then re-run." >&2
-  else
-    offer_install "OrbStack" "brew install --cask orbstack" || echo "Install it: brew install --cask orbstack" >&2
-  fi
-  echo "Then re-run." >&2; exit 1
-fi
+# Validate the actual local engine and router before writing anything.
+node "$DIR/templates/local.mjs" check
 
 # New Relic CLI — OPTIONAL. APM + log monitoring. The backend ships the agent but
 # stays dormant until NEW_RELIC_LICENSE_KEY is set, so this is non-blocking. Free
@@ -192,13 +185,14 @@ cp "$DIR/templates/dockerignore" .dockerignore
 # .squid/secrets.mjs: how the images and CI read secrets when the app uses Infisical (inert with
 # Doppler, but always present so the app can move providers without a new image layout)
 sec_runner_install
+cp "$DIR/templates/local.mjs" .squid/local.mjs
 
 # production: multi-stage Dockerfiles (compiled output only) + Next standalone output
 step "service files from templates"
 cp "$DIR/templates/frontend.Dockerfile" services/frontend/Dockerfile
 cp "$DIR/templates/backend.Dockerfile" services/backend/Dockerfile
 rm -f services/frontend/next.config.*
-# allowedDevOrigins = the app's OrbStack domain: `next dev` blocks hot reload from any other origin.
+# allowedDevOrigins = the app's local domains: `next dev` blocks hot reload from any other origin.
 sed "s/__APP_NAME__/$APP/g" "$DIR/templates/next.config.ts" > services/frontend/next.config.ts
 
 # backend: New Relic APM + pino log forwarding (dormant without NEW_RELIC_LICENSE_KEY).
@@ -300,11 +294,10 @@ npx --no -- prettier --write "services/**/*.{ts,tsx,js,jsx,json}" >/dev/null
 echo
 RUN="$(sec_run_hint)"
 if [ "$SECRETS" = infisical ]; then
-  echo "Scaffolded $APP (secrets: local Infisical https://$APP-secrets.local, project $DOPPLER_PROJECT-dev). Next:"
+  echo "Scaffolded $APP (secrets: local Infisical, project $DOPPLER_PROJECT-dev). Next:"
 else
   echo "Scaffolded $APP (Doppler project: $DOPPLER_PROJECT). Next:"
 fi
-echo "  $RUN docker compose up"
-echo "  FE  https://$APP.local"
-echo "  API https://$APP-api.local   (health: /health)"
+echo "  npm run local     # prints the local HTTPS addresses"
+echo "  npm run local -- down     # stop this app and keep its data"
 echo "  migrate: $RUN docker compose exec -w /app/services/backend backend npx prisma migrate dev"

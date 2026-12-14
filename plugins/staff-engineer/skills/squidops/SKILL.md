@@ -1,11 +1,11 @@
 ---
 name: squidops
-description: Check the squidcode devops toolchain is installed AND authenticated — brew, git, gh, doctl, AWS CLI, gcloud, Doppler, New Relic CLI, Cloudflare wrangler, Resend. For each tool it confirms presence (offers a brew/npm install if missing, or lets you skip), then verifies authentication and explains how to log in or create an account when not. Use when the user says "squidops", "check my devops setup", "is my toolchain ready", "devops doctor", "set up resend/outgoing email", or before infra work that needs these CLIs.
+description: Check the squidcode devops toolchain is installed AND authenticated on macOS, Linux or Windows through WSL2 — Docker Compose, local HTTPS, git, gh, doctl, AWS CLI, gcloud, Doppler, New Relic CLI, Cloudflare wrangler, Resend. For each tool it confirms presence (offers an available brew/npm install if missing, or lets you skip), then verifies authentication and explains how to log in or create an account when not. Use when the user says "squidops", "check my devops setup", "is my toolchain ready", "devops doctor", "set up resend/outgoing email", or before infra work that needs these CLIs.
 ---
 
 # squidops
 
-Run the doctor. It checks each tool's presence and auth, offers installs, and explains how to authenticate what's missing.
+On Windows, run inside Ubuntu on WSL2 with Docker integration and Linux tools. Run the doctor. It checks each tool's presence and auth, offers installs, and explains how to authenticate what's missing.
 
 ```bash
 "${CLAUDE_SKILL_DIR}/squidops.sh"
@@ -15,7 +15,8 @@ Run the doctor. It checks each tool's presence and auth, offers installs, and ex
 
 | Tool | For | Auth check |
 |------|-----|------------|
-| brew | installs everything else | — |
+| Docker Compose | local Linux containers on Mac, Linux or inside WSL2 on Windows | engine and local routing preflight |
+| Node 24+, npm, Portless | local HTTPS addresses (OrbStack includes routing on Mac) | — |
 | git | version control | `user.email` set |
 | gh | GitHub: PRs, reviews, repos | `gh auth status` |
 | doctl | DigitalOcean: apps, droplets, DBs | `doctl account get` |

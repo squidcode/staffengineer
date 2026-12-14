@@ -84,6 +84,11 @@ infisical_local_up() {
   # `local`), never over the .local name (mDNS: another LAN host could answer). The browser UI at
   # https://<app>-secrets.local is OrbStack's TLS. INFISICAL_LOCAL_URL (tests): a loopback URL instead.
   local app="$1" d="$SQUID_LOCAL_DIR" cred_api="${INFISICAL_LOCAL_URL:-local}" api pw start
+  local ui="https://$app-secrets.local"
+  if [ -f .squid/local.mjs ] && [ "$(node .squid/local.mjs check)" = portless ]; then
+    ui="https://$app-secrets.localhost"
+    if [ "${PORTLESS_PORT:-443}" != 443 ]; then ui="$ui:$PORTLESS_PORT"; fi
+  fi
   mkdir -p "$d"; chmod 700 "$d"
   if [ ! -s "$d/server.env" ]; then
     pw="$(openssl rand -hex 16)"
@@ -96,7 +101,7 @@ infisical_local_up() {
         echo "POSTGRES_DB=infisical"
         echo "DB_CONNECTION_URI=postgresql://infisical:$pw@secrets-db:5432/infisical"
         echo "REDIS_URL=redis://secrets-redis:6379"
-        echo "SITE_URL=https://$app-secrets.local"
+        echo "SITE_URL=$ui"
         echo "TELEMETRY_ENABLED=false"
       } > "$d/server.env" )
   fi
@@ -111,7 +116,7 @@ infisical_local_up() {
       || { echo "The local Infisical did not answer $api/api/status within ${INFISICAL_LOCAL_TIMEOUT:-300}s (docker compose logs secrets)." >&2; return 1; }
     sleep 3
   done
-  printf '{"event":"infisical_local_ready","url":"%s","seconds":%s}\n' "https://$app-secrets.local" "$(( $(date +%s) - start ))"
+  printf '{"event":"infisical_local_ready","url":"%s","seconds":%s}\n' "$ui" "$(( $(date +%s) - start ))"
 
   # Bootstrapped before and the admin credential still logs in → nothing to do.
   if grep -q '^INFISICAL_ADMIN_TOKEN=' "$d/credentials.env" && ( _INF_AT_local=""; _inf_login dev ) >/dev/null 2>&1; then

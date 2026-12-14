@@ -1,6 +1,6 @@
 # squidapp --secrets infisical: the README / CLAUDE.md / compose comments for an app whose dev
 # secrets live in its local Infisical. Applied before the __PLACEHOLDER__ substitution.
-s/OrbStack + Doppler/OrbStack + a local Infisical/
+s/Docker Compose + Doppler/Docker Compose + a local Infisical/
 s/doppler run -- /npm run secrets -- /g
 s/come from Doppler/come from the local Infisical/
 s/is set in Doppler/is set in Infisical/

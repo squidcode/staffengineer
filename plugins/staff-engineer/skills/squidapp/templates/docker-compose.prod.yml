@@ -1,6 +1,7 @@
 # Production-style: builds the multi-stage Dockerfiles (compiled output only).
-# Run: doppler run -- docker compose -f docker-compose.prod.yml up --build
+# Run: npm run local -- prod
 # NEXT_PUBLIC_* is baked at build time, so the API URL is a build arg, not runtime env.
+name: __APP_NAME__
 services:
   frontend:
     build:

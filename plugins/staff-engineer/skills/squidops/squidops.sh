@@ -16,9 +16,14 @@ check_tool() {
 
   if ! command -v "$bin" >/dev/null 2>&1; then
     bad "$name not installed."
+    if [[ "$install" == brew* ]] && ! command -v brew >/dev/null; then
+      info "Install $bin from the vendor or your distribution in this shell."
+      return
+    fi
     info "install: $install"
+    [ -t 0 ] || return
     printf '  Install now? [y = install / anything else = skip]: ' >&2
-    read -r reply
+    read -r reply || return
     case "$reply" in
       y|Y) eval "$install" || warn "install failed — run manually: $install" ;;
       *)   warn "skipped — devops actions needing $name won't be available." ; return ;;
@@ -38,13 +43,17 @@ check_tool() {
 
 printf '\033[1msquidops — devops toolchain check\033[0m\n'
 
-# brew first — it installs most of the rest.
-check_tool "Homebrew (brew)" brew \
-  '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"' \
-  "" \
-  "macOS package manager — installs most tools below." \
-  ""
-
+printf '\nLocal development (Windows users run this inside WSL2)\n'
+DIR="$(cd "$(dirname "$0")" && pwd -P)"
+if command -v node >/dev/null && node "$DIR/../squidapp/templates/local.mjs" check; then
+  ok "Docker Compose with Linux containers and local HTTPS tooling ready."
+else
+  bad "Check Node 24+, Docker Compose and Portless. OrbStack on macOS includes local HTTPS."
+fi
+for tool in git npm npx curl openssl jq python3; do
+  command -v "$tool" >/dev/null || warn "Missing $tool. Install it in this shell before using skills that require it."
+done
+printf '\nOptional services and deployment tools\n'
 check_tool "git" git \
   "brew install git" \
   "git config user.email" \

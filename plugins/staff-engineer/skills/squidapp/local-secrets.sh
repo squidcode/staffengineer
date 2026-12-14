@@ -18,7 +18,7 @@ PROJECT="$(sec_project "$APP")"
 die() { echo "$1" >&2; exit 1; }
 [ -f docker-compose.yml ] || die "No docker-compose.yml here — run from the app root."
 [ "$(sec_provider)" = infisical ] || die "This app uses $(sec_label) (.squid/config.yml secrets:). Moving it to Infisical is squidsecrets' job: squidsecrets migrate doppler->infisical."
-for c in curl jq node openssl docker; do command -v "$c" >/dev/null || die "$c not found: brew install $c"; done
+for c in curl jq node openssl docker; do command -v "$c" >/dev/null || die "$c not found. Install it in this shell"; done
 
 infisical_local_compose "$APP"
 sec_runner_install
@@ -29,4 +29,4 @@ infisical_local_up "$APP"
 sec_config_ensure "$PROJECT" dev
 seed_dev_secrets "$PROJECT" "$APP"
 infisical_local_dev_token "$PROJECT"
-echo "Local Infisical ready: https://$APP-secrets.local (project $PROJECT-dev). Run: npm run secrets -- docker compose up"
+echo "Local Infisical ready (project $PROJECT-dev). Run: $(sec_local_hint)"

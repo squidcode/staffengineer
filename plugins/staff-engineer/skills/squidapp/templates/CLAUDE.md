@@ -1,10 +1,10 @@
 # __APP_NAME__
 
-Next.js (frontend) + NestJS/Prisma (backend) + Postgres. Local dev via OrbStack + Doppler.
+Next.js (frontend) + NestJS/Prisma (backend) + Postgres. Local dev via Docker Compose + Doppler. Use `npm run local` from macOS, Linux or Windows through WSL2 and use the printed addresses.
 
 ## Run dependency / prisma / build commands INSIDE the container
 
-The host is macOS; production and the dev containers are Linux. Native deps
+Production and the dev containers run Linux. Native deps
 (esbuild, prisma engines, bcrypt, etc.) are platform-specific, so installing on
 the host produces binaries that break in the container and in prod. **Always run
 `npm install`, `npm i <pkg>`, and `prisma` inside the running container** so the

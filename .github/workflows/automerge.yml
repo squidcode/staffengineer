@@ -8,15 +8,19 @@
 # The public repo is a generated docs and plugin-manifest mirror. It has no deploy
 # workflow and must not gain one. The merge uses the built-in GITHUB_TOKEN. A push
 # made by that token does not start another workflow run, so this job cannot deploy
-# production. There is no CI job on the mirror to wait for.
+# production. The plugin checks must pass on all three platforms.
 name: automerge
 
 on:
   pull_request_review:
     types: [submitted]
   workflow_dispatch:
+  workflow_run:
+    workflows: [plugin]
+    types: [completed]
 
 permissions:
+  actions: read
   contents: write
   pull-requests: write
 
@@ -48,6 +52,9 @@ jobs:
                   and (([.reviews.nodes[] | select(.author.__typename == "Bot" and .author.login == "codemouseai" and .commit.oid == $h)] | last | .state) == "APPROVED")
                   and (([.latestOpinionatedReviews.nodes[] | select(.state == "CHANGES_REQUESTED")] | length) == 0)), $h ] | @tsv')
           EOT
+            [ "$approved" = true ] || continue
+            result=$(gh api "repos/$REPO/actions/workflows/check.yml/runs?event=pull_request&head_sha=$head" --jq '.workflow_runs[0].conclusion')
+            [ "$result" = success ] || continue
             # GitHub computes mergeability lazily, so poll briefly while it reports UNKNOWN.
             mergeable=""
             for attempt in 1 2 3 4 5 6; do
