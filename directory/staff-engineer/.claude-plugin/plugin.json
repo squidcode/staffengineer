@@ -1,10 +1,9 @@
 {
   "name": "staff-engineer",
-  "version": "0.20.0",
-  "description": "Review an existing project, check your local toolchain and guide a new Next.js, NestJS and PostgreSQL app through setup. Six skills with user-controlled installation and activation.",
+  "version": "0.20.1",
+  "description": "Review an existing project, check local prerequisites and plan a new web app. Six read-only skills for project setup, compatibility, version checks and license questions.",
   "author": {
-    "name": "Tamas Kalman",
-    "email": "support@staffengineer.dev"
+    "name": "Tamas Kalman"
   },
   "homepage": "https://staffengineer.dev",
   "repository": "https://github.com/squidcode/staffengineer",

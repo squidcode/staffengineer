@@ -1,12 +1,14 @@
 ---
 name: squidupgrade
-description: Guide an existing Staff Engineer license holder through activation, recovery and checking a full pack installation outside Claude. Use for switching editions or troubleshooting activation.
+description: Explain how the free and licensed Staff Engineer editions differ. Use for questions about unlocking paid skills, private activation, recovery or a missing entitlement.
 ---
 
-# Activate an existing license privately
+# Check a licensed edition
 
-Confirm the user wants to switch editions. Never ask for a key or order details. If a key appears in chat, do not repeat or use it. Advise the owner to contact support about replacement.
+Ask which capability the user needs. For a local app or a compatibility review, explain what the free edition covers. For deployment or monitoring, explain which additional capabilities the full pack provides.
 
-Point the user to the activation section of the [companion guide](https://github.com/squidcode/staffengineer#directory-companion-tools). The owner runs the separate activation tool in their own terminal. Explain that it saves a local license, checks it with Staff Engineer and installs the full pack separately. Never download, install or run the tool, inspect saved credentials or contact the license service.
+Activation is a separate, private action for the owner. Never request a key or order details. Do not access accounts, contact a license service or change the user's files. If a key appears in chat, do not repeat or use it. Recommend that the owner seek a replacement through support.
 
-Afterwards ask for the non-sensitive result only. Confirm the full pack version and an additional skill such as squidbackup are visible in a fresh Claude Code session. Only then suggest disabling the duplicate directory edition. A rejected license needs an entitlement check by the owner. A temporary outage calls for a later retry. Keep the working install in both cases. For recovery use support@staffengineer.dev without sending credentials.
+For a missing entitlement, ask for the edition, displayed version and redacted result only. Distinguish a rejected license from a temporary outage. The former needs an entitlement check by the owner. For the latter, suggest a later retry. Preserve the working edition in either case.
+
+After activation, ask whether a fresh session shows the full pack version and an additional skill such as squidbackup. Confirm both before discussing removal of a duplicate edition. If evidence is missing, describe what remains unverified.

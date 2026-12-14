@@ -22,6 +22,10 @@ $ curl -fsS https://orbit-api.localhost/health
 
 Open the address printed by the launcher. These examples use Portless. With OrbStack the addresses end in `.local`.
 
+## Release 0.20.1
+
+The Claude directory candidate offers six read-only guides. Use them to review a project, check local prerequisites or diagnose an edition mismatch. The [GitHub marketplace plugin](https://github.com/squidcode/staffengineer) still includes the tools that create projects and manage updates. Directory approval is separate.
+
 ## Release 0.20.0
 
 Run your app on **macOS, Linux or Windows through WSL2**. Use Git, Node.js 24+, npm and Docker Compose with Linux containers. On Windows, run Claude Code and the tools inside your Ubuntu WSL2 distribution and keep the checkout in its Linux filesystem. Enable Docker Desktop integration for that distribution or run Docker Engine inside it.

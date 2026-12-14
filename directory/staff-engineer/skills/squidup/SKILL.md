@@ -1,14 +1,14 @@
 ---
 name: squidup
-description: Check the version and guide an update of an existing Staff Engineer installation through Claude’s native plugin controls. Use for refreshing skills or diagnosing a stale version.
+description: Check whether Staff Engineer is up to date. Use for stale skills, a missing update or a version mismatch between the directory, marketplace and full pack.
 ---
 
-# Update an existing installation
+# Check for updates
 
-Identify the install source and displayed version from Claude's plugin controls or ask the user for them. Do not search their home folder.
+Ask which edition the user has and what version they see. Use the details the user shares from the plugin manager. Never search personal folders, access a key, run software or change files.
 
-- For the Claude directory, published versions arrive through Claude. Have the user check Staff Engineer in the plugin manager and open a fresh session. A GitHub release may still be awaiting directory review.
-- For a GitHub marketplace installation, use Claude Code's plugin manager to refresh the marketplace and choose Update for Staff Engineer. Do not install a second copy.
-- For a separately installed licensed pack, direct the owner to the update section of the [companion guide](https://github.com/squidcode/staffengineer#directory-companion-tools). Keep the existing installation if an update fails.
+- Directory releases can lag behind the GitHub marketplace during review. Compare the user's version with the latest approved directory version if known.
+- For the GitHub marketplace, distinguish a stale catalog from an older active session. Ask which version appears for Staff Engineer in the catalog and which version the current session reports.
+- The licensed pack has a separate release history. Check the version the owner reports for that edition. A directory release tells you nothing about its status.
 
-Compare the displayed versions and confirm the expected skills are visible. If no version is available, say what remains unverified. Never download code, access a key, run an updater or modify plugin files.
+Explain any mismatch and whether a fresh session could account for it. If an update failed, preserve the working copy. Give the user a short list of expected skills to verify after the update. If the latest version is unknown, say so.

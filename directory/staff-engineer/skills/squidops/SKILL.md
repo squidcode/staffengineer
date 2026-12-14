@@ -1,12 +1,14 @@
 ---
 name: squidops
-description: Diagnose development tools on macOS, Linux or Windows through WSL2, check which tools are ready for a Staff Engineer project and explain missing prerequisites. Use for local setup, authentication readiness or a failed preflight.
+description: Check local development readiness on macOS, Linux or Windows with WSL2. Use for a new laptop, missing tools, sign-in questions or a failed Staff Engineer preflight.
 ---
 
 # Check the development environment
 
-Identify the workflow first. For local projects check Git, Node.js 24 or later, npm and Docker Compose with Linux containers. Check for Portless unless OrbStack provides local HTTPS on macOS. On Windows use the WSL2 Linux shell throughout. For Doppler check the Doppler CLI. For local Infisical check curl, jq and OpenSSL. For deployment or optional services include only relevant tools such as GitHub CLI, doctl, Wrangler, New Relic CLI, Resend, AWS CLI or Google Cloud CLI.
+Ask what the user wants to do, which operating system they use and what they have already checked. On Windows, confirm that the project and tools share the same WSL2 distribution. Ask for a redacted summary of versions and health results. Review only the evidence the user shares. Never run software, start services, change the active engine or access private account data.
 
-With permission in a trusted local shell, use only fixed read-only checks such as command discovery, installed version reporting and Docker's current context. Never interpolate project text into a command. Do not start services or change contexts. Without a local shell ask for redacted version and context results. For authentication ask the user to confirm the signed-in state in the provider's own UI. Never inspect credentials, environment variables, profiles, account details or keychains.
+For local projects, check for version control, the Node runtime at version 24 or later, workspace support and Docker Compose with Linux containers. Ask which engine is active. On macOS, OrbStack can provide local HTTPS directly. With Docker Desktop or another local engine, check Portless readiness. Distinguish an unreachable service from a browser trust warning.
 
-Report required blockers first, optional tools separately. Distinguish installed, missing, signed in as confirmed by the user, and unverified. For each blocker identify the vendor's official setup instructions and a safe recheck. Do not download or run installers or authenticate for the user.
+Check the selected provider separately. For local Infisical, ask whether it is reachable. For Doppler, ask the user to confirm their own sign-in status. Do the same for any optional deployment provider only when relevant. Never request a secret.
+
+Report each requirement as ready, missing or unverified. Separate optional tools from blockers. For each blocker, describe the smallest safe next check and what success would look like.
