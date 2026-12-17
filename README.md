@@ -2,7 +2,10 @@
 
 [![staffengineer.dev](https://img.shields.io/badge/staffengineer.dev-site-0f766e)](https://staffengineer.dev/?utm_source=github&utm_medium=readme)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97706)](https://code.claude.com/docs/en/plugins)
+[![Claude plugin directory](https://img.shields.io/badge/Claude-plugin%20directory-7c3aed)][claude-directory]
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](LICENSE)
+
+[claude-directory]: https://claude.ai/customize/plugins/id/c76a9917-31a4-497a-81e9-58c6fb9ab64e%40anthropic-plugin-directory?via=directory
 
 **Free Claude Code skills that assess an existing project or scaffold a production-shaped app on your computer, and a one-time paid pack that ships it to DigitalOcean.**
 
@@ -21,6 +24,10 @@ $ curl -fsS https://orbit-api.localhost/health
 ```
 
 Open the address printed by the launcher. These examples use Portless. With OrbStack the addresses end in `.local`.
+
+## Release 0.21.0
+
+Staff Engineer is in Claude's plugin directory. [Add it to Claude][claude-directory] for six read-only guides in Claude Code, Cowork and the Claude apps: review an existing project, check local prerequisites and plan a new app. The [GitHub marketplace plugin](https://github.com/squidcode/staffengineer#install) still includes the tools that create projects and manage updates. Install one edition at a time.
 
 ## Release 0.20.1
 
@@ -48,7 +55,11 @@ Already have an app? Run `/squidadopt` in the repository for a free, read-only c
 
 ## Install
 
-In Claude Code:
+Pick one edition.
+
+**Claude's plugin directory.** [Add Staff Engineer to Claude][claude-directory]. You get six read-only guides in Claude Code, Cowork and the Claude apps. Anthropic reviews each version and Claude keeps it up to date.
+
+**GitHub marketplace, in Claude Code.** This edition includes the tools that create the project and manage updates:
 
 ```
 /plugin marketplace add squidcode/staffengineer
@@ -70,7 +81,7 @@ Then talk to Claude. For example: *"scaffold a new app called orbit"* or *"check
 
 ## Directory companion tools
 
-The [Claude directory build](directory/staff-engineer/README.md) is a submission candidate. It contains the same six workflows as written instructions. Claude handles its updates and helps review your results. The GitHub marketplace plugin includes the executable tools and remains the automatic setup option. Install one edition at a time.
+The [Claude directory edition](directory/staff-engineer/README.md) is [listed in Claude's plugin directory][claude-directory]. It contains the same six workflows as written instructions. Claude handles its updates and helps review your results. The GitHub marketplace plugin includes the executable tools and remains the automatic setup option. Install one edition at a time.
 
 For a separate terminal workflow, [download the tagged source](https://github.com/squidcode/staffengineer/releases) and inspect it first. Open Terminal at the extracted repository root. Keep this terminal open for the steps below.
 

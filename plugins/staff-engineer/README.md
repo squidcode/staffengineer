@@ -4,6 +4,10 @@ Free [Claude Code](https://code.claude.com) skills to take an app live on Digita
 
 It is built for **macOS, Linux and Windows through WSL2** and **DigitalOcean** production (App Platform, Container Registry, managed Postgres, Spaces). The site, the skill list, and the $99 checkout are at [staffengineer.dev](https://staffengineer.dev/?utm_source=github&utm_medium=readme).
 
+## Release 0.21.0
+
+Staff Engineer is in Claude's plugin directory. [Add it to Claude][claude-directory] for six read-only guides in Claude Code, Cowork and the Claude apps: review an existing project, check local prerequisites and plan a new app. The [GitHub marketplace plugin](https://github.com/squidcode/staffengineer#install) still includes the tools that create projects and manage updates. Install one edition at a time.
+
 ## Release 0.20.1
 
 The Claude directory candidate offers six read-only guides. Use them to review a project, check local prerequisites or diagnose an edition mismatch. The [GitHub marketplace plugin](https://github.com/squidcode/staffengineer) still includes the tools that create projects and manage updates. Directory approval is separate.
@@ -36,6 +40,10 @@ In Claude Code:
 /plugin marketplace add squidcode/staffengineer
 /plugin install staff-engineer@staffengineer
 ```
+
+This is the edition with the tools that create projects and manage updates. The read-only edition is [in Claude's plugin directory][claude-directory]. Install one edition at a time.
+
+[claude-directory]: https://claude.ai/customize/plugins/id/c76a9917-31a4-497a-81e9-58c6fb9ab64e%40anthropic-plugin-directory?via=directory
 
 ## Skills in this plugin
 

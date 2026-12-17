@@ -1,6 +1,6 @@
 {
   "name": "staff-engineer",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "Review an existing project, check local prerequisites and plan a new web app. Six read-only skills for project setup, compatibility, version checks and license questions.",
   "author": {
     "name": "Tamas Kalman"
@@ -20,9 +20,5 @@
     "skills",
     "macos",
     "digitalocean"
-  ],
-  "supportUrl": "https://github.com/squidcode/staffengineer/issues",
-  "documentationUrl": "https://github.com/squidcode/staffengineer#directory-companion-tools",
-  "privacyPolicyUrl": "https://staffengineer.dev/privacy",
-  "termsOfServiceUrl": "https://staffengineer.dev/terms"
+  ]
 }
