@@ -16,6 +16,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: echo "review submitted on PR #$PR_NUMBER; automerge evaluates it on main"
+      - run: echo "review submitted on PR $PR_NUMBER; automerge evaluates it on main"
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
