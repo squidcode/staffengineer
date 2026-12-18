@@ -11,13 +11,14 @@
 # production. The plugin checks must pass on all three platforms.
 name: automerge
 
+# Event-driven, no polling: runs when a CI or deploy run finishes and when a review is
+# submitted (via the codemouse-review relay). workflow_run and workflow_dispatch always
+# run main's copy of this workflow, so a PR can never change the rules it is judged by.
 on:
-  pull_request_review:
-    types: [submitted]
-  workflow_dispatch:
   workflow_run:
-    workflows: [plugin]
+    workflows: ["plugin", "codemouse-review"]
     types: [completed]
+  workflow_dispatch:
 
 permissions:
   actions: read
@@ -55,15 +56,12 @@ jobs:
             [ "$approved" = true ] || continue
             result=$(gh api "repos/$REPO/actions/workflows/check.yml/runs?event=pull_request&head_sha=$head" --jq '.workflow_runs[0].conclusion')
             [ "$result" = success ] || continue
-            # GitHub computes mergeability lazily, so poll briefly while it reports UNKNOWN.
+            # GitHub computes mergeability lazily; UNKNOWN is not a blocker (no polling): the merge
+            # call itself refuses a conflicting PR, and --match-head-commit a moved head.
             mergeable=""
-            for attempt in 1 2 3 4 5 6; do
-              mergeable=$(gh pr view "$n" -R "$REPO" --json headRefOid,mergeable --jq '
-                if .headRefOid == "'"$head"'" then .mergeable else "STALE" end')
-              if [ "$mergeable" = "MERGEABLE" ] || [ "$mergeable" = "STALE" ]; then break; fi
-              [ "$mergeable" = "UNKNOWN" ] && [ "$attempt" -lt 6 ] && sleep 10 || break
-            done
-            if [ "$approved" = "true" ] && [ "$mergeable" = "MERGEABLE" ]; then
+            mergeable=$(gh pr view "$n" -R "$REPO" --json headRefOid,mergeable --jq '
+              if .headRefOid == "'"$head"'" then .mergeable else "STALE" end')
+            if [ "$approved" = "true" ] && [ "$mergeable" != "CONFLICTING" ] && [ "$mergeable" != "STALE" ]; then
               echo "merging #$n at $head"
               # --match-head-commit makes GitHub refuse if the head moved after the check above.
               gh pr merge "$n" -R "$REPO" --squash --delete-branch --match-head-commit "$head" || echo "merge of #$n failed"
